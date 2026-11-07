@@ -1,8 +1,21 @@
+# Only what the image build needs goes to Docker: package files, server/, shared/, web/ and the
+# build configs. Everything else stays out (and out of the build cache).
 node_modules
 dist
 data
 .git
 .env
+.env.*
 *.log
 .DS_Store
+.claude
+.github
+
+# The website (published on GitHub Pages, not part of the app)
 site
+
+# Tests, release helpers, examples and the launch-video work folder
+tests
+scripts
+examples
+brag-output
