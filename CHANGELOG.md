@@ -6,6 +6,14 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
 
 ## [Unreleased]
 
+### Added
+- Pull to refresh: at the top of any screen, pull down to reload what it shows.
+
+### Changed
+- Game screen: refreshes every 30 s from 15 min before kickoff and during the game (was every
+  minute), and the score and clock on its card come from the live data (refreshed every 25 s on the
+  server) instead of waiting for the next score sync (every 2 min).
+
 ## [1.1.0] - 2026-11-06
 
 Huddle in English, and install names that match the app's name. The renames below only concern

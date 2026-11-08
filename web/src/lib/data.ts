@@ -22,7 +22,7 @@ import {
   type WeekDto,
   type WeeksDto
 } from './api';
-import { applyPick, keys, weekRefreshInterval } from './queries';
+import { applyPick, gameRefreshInterval, keys, weekRefreshInterval } from './queries';
 
 const MIN = 60_000;
 
@@ -37,17 +37,23 @@ export const useWeek = (week: number | undefined) =>
     refetchInterval: (q) => weekRefreshInterval(q.state.data?.games)
   });
 
+/** A game: every 30 s around and during the game, every minute otherwise. */
 export const useGame = (id: string) =>
-  useQuery({ queryKey: keys.game(id), queryFn: () => api<GameDetailDto>(`/games/${id}`), refetchInterval: MIN });
+  useQuery({
+    queryKey: keys.game(id),
+    queryFn: () => api<GameDetailDto>(`/games/${id}`),
+    refetchInterval: (q) => gameRefreshInterval(q.state.data)
+  });
 
 export const usePreview = (gameId: string) =>
   useQuery({ queryKey: keys.preview(gameId), queryFn: () => api<PreviewDto>(`/games/${gameId}/preview`), staleTime: 20 * MIN });
 
 /** During the game: every 30 s (paused while the app is in the background). */
-export const useLive = (gameId: string, live: boolean) =>
+export const useLive = (gameId: string, live: boolean, enabled = true) =>
   useQuery({
     queryKey: keys.live(gameId),
     queryFn: () => api<LiveDto>(`/games/${gameId}/live`),
+    enabled,
     refetchInterval: live ? 30_000 : false,
     staleTime: live ? 20_000 : 60 * MIN
   });

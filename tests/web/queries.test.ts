@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type GameDto } from '../../web/src/lib/api';
-import { CACHE_KEY, applyPick, claimCache, forgetEverything, keys, queryClient, shouldRetry, weekRefreshInterval } from '../../web/src/lib/queries';
+import { CACHE_KEY, applyPick, claimCache, forgetEverything, keys, queryClient, shouldRetry, gameRefreshInterval, weekRefreshInterval } from '../../web/src/lib/queries';
 
 const NOW = Date.parse('2026-11-08T18:00:00Z');
 const MIN = 60_000;
@@ -107,5 +107,20 @@ describe('cache kept on the phone', () => {
     });
     expect(() => claimCache(1)).not.toThrow();
     expect(() => forgetEverything()).not.toThrow();
+  });
+});
+
+describe('game screen refresh', () => {
+  const game = (status: GameDto['status'], kickoff: number) => ({ status, kickoff });
+
+  it('every 30 s during the game and in the quarter hour before kickoff', () => {
+    expect(gameRefreshInterval(game('live', NOW - 60 * MIN), NOW)).toBe(30_000);
+    expect(gameRefreshInterval(game('scheduled', NOW + 10 * MIN), NOW)).toBe(30_000);
+  });
+
+  it('every minute otherwise (or before the first answer)', () => {
+    expect(gameRefreshInterval(game('scheduled', NOW + 3 * 60 * MIN), NOW)).toBe(MIN);
+    expect(gameRefreshInterval(game('final', NOW - 4 * 60 * MIN), NOW)).toBe(MIN);
+    expect(gameRefreshInterval(undefined, NOW)).toBe(MIN);
   });
 });

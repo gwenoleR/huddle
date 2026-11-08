@@ -280,7 +280,7 @@ describe('end-of-season bonus', () => {
 
 describe('on-demand ESPN data', () => {
   const preview = { away: {}, home: {}, odds: null } as never;
-  const live = { winProb: [], length: 3600, scoring: [], stats: [], leaders: [], situation: null } as never;
+  const live = { score: null, detail: null, winProb: [], length: 3600, scoring: [], stats: [], leaders: [], situation: null } as never;
 
   it('preview: a single ESPN call for several visits within 20 min', async () => {
     vi.mocked(espn.fetchPreview).mockResolvedValue(preview);

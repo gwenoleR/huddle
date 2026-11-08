@@ -48,6 +48,11 @@ export function weekRefreshInterval(games: Pick<GameDto, 'status' | 'kickoff'>[]
   return hot ? 30_000 : 5 * MIN;
 }
 
+/** A game screen refreshes every 30 s from 15 min before kickoff and during the game, otherwise every minute. */
+export function gameRefreshInterval(game: Pick<GameDto, 'status' | 'kickoff'> | undefined, now = Date.now()): number {
+  return game && weekRefreshInterval([game], now) === 30_000 ? 30_000 : MIN;
+}
+
 /** Applies my pick right away, without waiting for the server (rolled back if it refuses). */
 export function applyPick<G extends Pick<GameDto, 'myPick' | 'pickers'>>(g: G, side: 'away' | 'home', me: string): G {
   const away = g.pickers.away.filter((n) => n !== me);

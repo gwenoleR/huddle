@@ -177,6 +177,28 @@ describe('during and after the game', () => {
     expect(l.stats.find((s) => s.label === 'Possession')).toMatchObject({ away: '28 min 57', awayValue: 1737 });
     expect(l.leaders.map((x) => x.category)).toEqual(['À la passe', 'À la course', 'À la réception']);
     expect(l.leaders[1].away).toEqual({ name: 'Chuba Hubbard', line: '22 courses, 81 yds, 1 TD' });
+    // Score and status line straight from the summary, for the game screen.
+    expect(l.score).toEqual({ away: 19, home: 27 });
+    expect(l.detail).toBe('Terminé');
+  });
+
+  it('live score and clock come from the summary header (fresher than the last sync)', async () => {
+    const d = clone(fixture('summary-final'));
+    const comp = d.header.competitions[0];
+    comp.status = { period: 3, displayClock: '4:12', type: { name: 'STATUS_IN_PROGRESS', state: 'in' } };
+    comp.competitors.find((c: any) => c.homeAway === 'away').score = '10';
+    serve(d);
+    const l = await fetchLive('x', false);
+    expect(l.score).toEqual({ away: 10, home: 27 });
+    expect(l.detail).toMatch(/4:12/);
+  });
+
+  it('no score before kickoff', async () => {
+    const d = clone(fixture('summary-final'));
+    d.header.competitions[0].status.type.state = 'pre';
+    serve(d);
+    const l = await fetchLive('x', false);
+    expect(l).toMatchObject({ score: null, detail: null });
   });
 
   it('removes an isolated outlier point from the curve', async () => {

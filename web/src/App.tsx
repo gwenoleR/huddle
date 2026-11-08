@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BottomNav } from './ds';
 import { api, SESSION_LOST, type Me } from './lib/api';
 import { go, useRoute } from './lib/router';
-import { claimCache, forgetEverything } from './lib/queries';
+import { claimCache, forgetEverything, queryClient } from './lib/queries';
+import { PULL_THRESHOLD, usePullToRefresh } from './lib/pullToRefresh';
 import { useTheme } from './lib/theme';
 import { t } from './lib/i18n';
 import { Leaderboard } from './screens/Leaderboard';
@@ -23,6 +24,9 @@ export function App() {
   const route = useRoute();
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
+  const [screenEl, setScreenEl] = useState<HTMLDivElement | null>(null);
+  // Pull down at the top of a screen: reloads everything it shows.
+  const { pull, refreshing } = usePullToRefresh(screenEl, () => queryClient.refetchQueries({ type: 'active' }));
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -85,7 +89,21 @@ export function App() {
 
   return (
     <div className="app">
-      <div className="screen" key={screenKey}>
+      {(pull > 0 || refreshing) && (
+        <div
+          className={`ptr${refreshing ? ' ptr-spin' : ''}`}
+          style={{ transform: `translate(-50%, ${pull}px)`, opacity: Math.min(1, pull / PULL_THRESHOLD) }}
+          role={refreshing ? 'status' : undefined}
+          aria-label={refreshing ? t.app.refreshing : undefined}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden
+            style={refreshing ? undefined : { transform: `rotate(${(pull / PULL_THRESHOLD) * 270}deg)` }}>
+            <path d="M21 12a9 9 0 1 1-3-6.7" />
+            <path d="M21 4v5h-5" />
+          </svg>
+        </div>
+      )}
+      <div className="screen" key={screenKey} ref={setScreenEl}>
         {route.name === 'matches' && <Matches routeWeek={route.week} me={me} theme={theme} notify={notify} />}
         {route.name === 'match' && <MatchDetail id={route.id} me={me} theme={theme} notify={notify} />}
         {route.name === 'standings' && <Leaderboard me={me} nfl={!!route.nfl} theme={theme} />}

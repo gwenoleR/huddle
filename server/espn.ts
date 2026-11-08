@@ -396,7 +396,13 @@ export async function fetchLive(gameId: string, playoffs: boolean): Promise<Live
     };
   }
 
-  return { winProb, length: 3600 + Math.max(0, maxPeriod - 4) * otLength, scoring, stats, leaders, situation };
+  // Score and status line from the summary header: the game screen shows them before the next sync.
+  const live: GameStatus | null = state === 'in' ? 'live' : state === 'post' ? 'final' : null;
+  const points = (side: 'away' | 'home') => Number(competitors.find((c) => c.homeAway === side)?.score);
+  const score = live && Number.isFinite(points('away')) && Number.isFinite(points('home')) ? { away: points('away'), home: points('home') } : null;
+  const detail = live ? gameDetail(comp?.status, live) : null;
+
+  return { score, detail, winProb, length: 3600 + Math.max(0, maxPeriod - 4) * otLength, scoring, stats, leaders, situation };
 }
 
 // ---------- NFL standings ----------

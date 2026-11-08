@@ -1,6 +1,6 @@
 import { Avatar, MatchCard, type Side } from '../ds';
 import type { Me } from '../lib/api';
-import { useGame, usePick } from '../lib/data';
+import { useGame, useLive, usePick } from '../lib/data';
 import { kickoffLabel } from '../lib/format';
 import { MatchLive } from './MatchLive';
 import { MatchPreview } from './MatchPreview';
@@ -13,9 +13,13 @@ export function MatchDetail({ id, me, theme, notify }: { id: string; me: Me; the
   const error = q.error?.message ?? null;
   const pickGame = usePick(me, notify);
   const pick = (side: Side) => g && pickGame(g, side);
+  // Same request as the live block below: during the game its score and clock are fresher
+  // than the game row (the server syncs scores every 2 min, the live data every 25 s).
+  const live = useLive(id, g?.status === 'live', g?.status === 'live').data;
 
   if (!g) return error ? <p className="error-box">{error}</p> : <Loading />;
-  const { status, statusText } = cardStatus(g);
+  const shown = g.status === 'live' && live?.score ? { ...g, score: live.score, detail: live.detail ?? g.detail } : g;
+  const { status, statusText } = cardStatus(shown);
   const label = (n: string) => (n === me.name ? t.match.you : n);
 
   return (
@@ -31,7 +35,7 @@ export function MatchDetail({ id, me, theme, notify }: { id: string; me: Me; the
           status={status}
           statusText={statusText}
           myPick={g.myPick}
-          score={g.score}
+          score={shown.score}
           awayPickers={g.pickers.away}
           homePickers={g.pickers.home}
           onPick={g.locked ? undefined : pick}

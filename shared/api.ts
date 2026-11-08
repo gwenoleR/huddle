@@ -168,6 +168,9 @@ export interface NflStandingsDto {
 }
 
 export interface LiveDto {
+  /** Score and status line straight from ESPN (fresher than the game row, synced every 2 min). */
+  score: { away: number; home: number } | null;
+  detail: string | null;
   winProb: { t: number; away: number }[];
   length: number;
   scoring: { side: 'away' | 'home' | null; period: number; clock: string; kind: string; text: string; away: number; home: number }[];
