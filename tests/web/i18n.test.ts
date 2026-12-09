@@ -39,7 +39,7 @@ describe('dictionaries', () => {
   it('a few common texts', () => {
     const t = messages('fr');
     expect([t.common.pronos(1), t.common.pronos(3), t.common.matches(2), t.common.points(1)]).toEqual(['1 prono', '3 pronos', '2 matchs', '1 pt']);
-    expect([t.common.weekLabel(9), t.common.weekLabel(9, true), t.common.weekLabel(22)]).toEqual(['S9', 'Semaine 9', 'Super Bowl']);
+    expect([t.league.weekLabel(9), t.league.weekLabel(9, true), t.league.weekLabel(22)]).toEqual(['S9', 'Semaine 9', 'Super Bowl']);
     expect(t.common.scoring(1, 2)).toBe('1 pt par bon prono, 2 en playoffs');
     expect(t.common.scoring(2, 2)).toBe('2 pts par bon prono');
   });
@@ -77,5 +77,19 @@ describe('settings at app startup', () => {
     const i18n = await fresh();
     await i18n.loadConfig(ok(CONFIG));
     expect(i18n.config.appName).toBe('Les Gros Pronos');
+  });
+});
+
+describe('league texts', () => {
+  it('t.league holds the league texts, in the language: weeks, playoff rounds, game clock', () => {
+    const fr = messages('fr', 'nfl');
+    const en = messages('en', 'nfl');
+    expect([fr.league.weekLabel(9), fr.league.weekLabel(22), fr.league.period(5)]).toEqual(['S9', 'Super Bowl', 'Prol.']);
+    expect([en.league.weekLabel(9, true), en.league.weekLabel(20, true), en.league.period(5)]).toEqual(['Week 9', 'Divisional Round', 'OT']);
+  });
+
+  it('NFL by default, and the same object on every call (built once)', () => {
+    expect(messages('fr')).toBe(messages('fr', 'nfl'));
+    expect(messages('en', 'nfl')).toBe(messages('en', 'nfl'));
   });
 });

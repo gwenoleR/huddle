@@ -68,16 +68,18 @@ describe('schedule and scores', () => {
       homeId: '9',
       awayScore: 19,
       homeScore: 27,
-      winner: 'home'
+      winner: 'home',
+      period: 4
     });
-    expect(games.find((g) => g.id === '401873024')).toMatchObject({ detail: 'Terminé · prol.', winner: 'away', awayScore: 33, homeScore: 30 });
+    // The period is kept: overtime is period 5.
+    expect(games.find((g) => g.id === '401873024')).toMatchObject({ detail: 'Terminé · prol.', winner: 'away', awayScore: 33, homeScore: 30, period: 5 });
   });
 
   it('upcoming games: no score, no winner', async () => {
     serve(fixture('scoreboard-scheduled'));
     const games = await fetchWeek(2026, 9);
     expect(games).toHaveLength(15);
-    expect(games.every((g) => g.status === 'scheduled' && g.awayScore === null && g.winner === null && g.detail === null)).toBe(true);
+    expect(games.every((g) => g.status === 'scheduled' && g.awayScore === null && g.winner === null && g.detail === null && g.period === null)).toBe(true);
   });
 
   /** A game from the recorded file, modified to simulate another state. */

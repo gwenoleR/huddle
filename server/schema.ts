@@ -143,6 +143,13 @@ export const MIGRATIONS: Migration[] = [
       if (INITIAL_START_WEEK > 1)
         db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)").run(`start_week:${season}`, String(INITIAL_START_WEEK));
     }
+  },
+  {
+    version: 5,
+    name: 'period of the game in progress',
+    // Current period (quarter, overtime…) of a live game, so that « late in the game » no longer
+    // depends on the status text, which is translated. Filled in by the next sync.
+    sql: `ALTER TABLE games ADD COLUMN period INTEGER;`
   }
 ];
 

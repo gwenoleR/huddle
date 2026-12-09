@@ -4,7 +4,7 @@
  */
 import type { EspnStatsDto, LiveDto, NflTeamRow, PreviewDto, PreviewSideDto } from '../shared/api';
 import { t } from './config';
-import { elapsedAt, gameLength } from '../shared/leagues';
+import { elapsedAt, gameLength, type LeagueId } from '../shared/leagues';
 import { espnLeague, league } from './league';
 
 export type PreviewSide = PreviewSideDto;
@@ -105,6 +105,8 @@ export interface EspnGame {
   awayScore: number | null;
   homeScore: number | null;
   winner: 'away' | 'home' | 'tie' | null;
+  /** Current period of a game in progress or finished (1 to 4, then overtime), null before. */
+  period: number | null;
 }
 
 export function logoUrl(abbr: string, dark = false) {
@@ -133,12 +135,12 @@ export async function fetchWeek(season: number, appWeek: number): Promise<EspnGa
 function gameDetail(status: any, state: GameStatus): string | null {
   const type = status?.type ?? {};
   const period = Number(status?.period ?? 0);
-  if (state === 'final') return t.espn.detail.final(period > league.clock.periods || /OT/.test(type.detail ?? ''));
-  if (state === 'postponed') return t.espn.detail.postponed;
+  if (state === 'final') return t.league.detail.final(period > league.clock.periods || /OT/.test(type.detail ?? ''));
+  if (state === 'postponed') return t.league.detail.postponed;
   if (state !== 'live') return null;
-  if (type.name === 'STATUS_HALFTIME') return t.espn.detail.halftime;
-  if (type.name === 'STATUS_END_PERIOD') return t.espn.detail.endOfPeriod(period);
-  return t.espn.detail.running(period, status?.displayClock || null);
+  if (type.name === 'STATUS_HALFTIME') return t.league.detail.halftime;
+  if (type.name === 'STATUS_END_PERIOD') return t.league.detail.endOfPeriod(period);
+  return t.league.detail.running(period, status?.displayClock || null);
 }
 
 function parseEvent(e: any, week: number): EspnGame | null {
@@ -173,7 +175,8 @@ function parseEvent(e: any, week: number): EspnGame | null {
     homeId: String(home.team.id),
     awayScore,
     homeScore,
-    winner
+    winner,
+    period: status === 'live' || status === 'final' ? Number(e.status?.period) || null : null
   };
 }
 
@@ -182,7 +185,7 @@ function parseEvent(e: any, week: number): EspnGame | null {
 function injuryPart(type: unknown): string | null {
   if (typeof type !== 'string' || !type) return null;
   const main = type.split(' - ')[0].trim().toLowerCase();
-  return t.espn.bodyParts[main] ?? type;
+  return t.league.bodyParts[main] ?? type;
 }
 
 const STATUS: Record<string, PreviewSide['injuries'][number]['status']> = {
@@ -191,10 +194,12 @@ const STATUS: Record<string, PreviewSide['injuries'][number]['status']> = {
   questionable: 'questionable'
 };
 const SEVERITY = { out: 0, doubtful: 1, questionable: 2 };
-/** Positions that swing a game the most come first. */
-const POSITION_ORDER = ['QB', 'RB', 'WR', 'TE', 'OT', 'G', 'C', 'DE', 'DT', 'LB', 'CB', 'S', 'K', 'P'];
+/** Positions that swing a game the most come first, per league. */
+const POSITION_ORDER: Record<LeagueId, string[]> = {
+  nfl: ['QB', 'RB', 'WR', 'TE', 'OT', 'G', 'C', 'DE', 'DT', 'LB', 'CB', 'S', 'K', 'P']
+};
 const posRank = (p: string | null) => {
-  const i = POSITION_ORDER.indexOf(p ?? '');
+  const i = POSITION_ORDER[league.id].indexOf(p ?? '');
   return i < 0 ? 99 : i;
 };
 
@@ -242,7 +247,7 @@ export async function fetchPreview(gameId: string): Promise<Preview> {
     const favId = pc.homeTeamOdds?.favorite ? pc.homeTeamOdds?.teamId : pc.awayTeamOdds?.favorite ? pc.awayTeamOdds?.teamId : null;
     const m = /-(\d+(?:\.\d+)?)/.exec(String(pc.details ?? ''));
     const spread = m ? Number(m[1]) : null;
-    odds = { favorite: (favId && sideOf(favId)) || null, spread: spread || null, provider: pc.provider?.name ?? t.espn.defaultProvider };
+    odds = { favorite: (favId && sideOf(favId)) || null, spread: spread || null, provider: pc.provider?.name ?? t.league.defaultProvider };
   }
 
   return { away: side('away'), home: side('home'), odds };
@@ -256,34 +261,43 @@ const toSeconds = (clock: unknown) => {
 };
 
 function downText(text: unknown): string | null {
-  return typeof text === 'string' && text ? t.espn.down(text) : null;
+  return typeof text === 'string' && text ? t.league.down(text) : null;
 }
 
 function playText(p: any): string | null {
-  return t.espn.play(String(p?.type?.text ?? ''), Number(p?.statYardage ?? 0));
+  return t.league.play(String(p?.type?.text ?? ''), Number(p?.statYardage ?? 0));
 }
 
-/** Compared stats, in display order; labels are in the dictionary (t.espn.stats). */
-const STAT_ROWS: { key: keyof typeof t.espn.stats; lowerIsBetter?: boolean; show?: (v: string) => string; value?: (v: string) => number }[] = [
-  { key: 'totalYards' },
-  { key: 'netPassingYards' },
-  { key: 'rushingYards' },
-  { key: 'firstDowns' },
-  { key: 'thirdDownEff', show: (v) => v.replace('-', '/'), value: (v) => ratio(v) },
-  { key: 'redZoneAttempts', show: (v) => v.replace('-', '/'), value: (v) => ratio(v) },
-  { key: 'turnovers', lowerIsBetter: true },
-  { key: 'sacksYardsLost', lowerIsBetter: true, show: (v) => v.split('-')[0], value: (v) => Number(v.split('-')[0]) },
-  {
-    key: 'totalPenaltiesYards',
-    lowerIsBetter: true,
-    show: (v) => {
-      const [n, y] = v.split('-');
-      return y ? t.espn.penalties(n, y) : n;
+type StatRow = { key: keyof typeof t.league.stats; lowerIsBetter?: boolean; show?: (v: string) => string; value?: (v: string) => number };
+
+/** Compared stats per league (ESPN boxscore names), in display order; labels are in the league's texts (t.league.stats). */
+const STAT_ROWS: Record<LeagueId, StatRow[]> = {
+  nfl: [
+    { key: 'totalYards' },
+    { key: 'netPassingYards' },
+    { key: 'rushingYards' },
+    { key: 'firstDowns' },
+    { key: 'thirdDownEff', show: (v) => v.replace('-', '/'), value: (v) => ratio(v) },
+    { key: 'redZoneAttempts', show: (v) => v.replace('-', '/'), value: (v) => ratio(v) },
+    { key: 'turnovers', lowerIsBetter: true },
+    { key: 'sacksYardsLost', lowerIsBetter: true, show: (v) => v.split('-')[0], value: (v) => Number(v.split('-')[0]) },
+    {
+      key: 'totalPenaltiesYards',
+      lowerIsBetter: true,
+      show: (v) => {
+        const [n, y] = v.split('-');
+        return y ? t.league.penalties(n, y) : n;
+      },
+      value: (v) => Number(v.split('-')[1] ?? v.split('-')[0])
     },
-    value: (v) => Number(v.split('-')[1] ?? v.split('-')[0])
-  },
-  { key: 'possessionTime', show: (v) => t.espn.possession(v), value: (v) => toSeconds(v) }
-];
+    { key: 'possessionTime', show: (v) => t.league.possession(v), value: (v) => toSeconds(v) }
+  ]
+};
+
+/** Game leaders per league (ESPN categories), in display order; labels in t.league.leaderCategories. */
+const LEADER_CATEGORIES: Record<LeagueId, (keyof typeof t.league.leaderCategories)[]> = {
+  nfl: ['passingYards', 'rushingYards', 'receivingYards']
+};
 function ratio(v: string) {
   const [a, b] = v.split('-').map(Number);
   return b ? a / b : 0;
@@ -327,13 +341,13 @@ export async function fetchLive(gameId: string, playoffs: boolean): Promise<Live
 
   const scoring = (d.scoringPlays ?? []).map((s: any) => {
     const abbr = String(s.scoringType?.abbreviation ?? s.type?.abbreviation ?? '');
-    const kind = t.espn.scoreKinds[abbr] ?? s.scoringType?.displayName ?? abbr;
+    const kind = t.league.scoreKinds[abbr] ?? s.scoringType?.displayName ?? abbr;
     return {
       side: sideOf(s.team?.id),
       period: Number(s.period?.number ?? 0),
       clock: String(s.clock?.displayValue ?? ''),
       kind,
-      text: t.espn.scoringPlay(String(s.text ?? '')),
+      text: t.league.scoringPlay(String(s.text ?? '')),
       away: Number(s.awayScore ?? 0),
       home: Number(s.homeScore ?? 0)
     };
@@ -346,22 +360,22 @@ export async function fetchLive(gameId: string, playoffs: boolean): Promise<Live
   const sa = teamStats('away');
   const sh = teamStats('home');
   const stats: LiveInfo['stats'] = [];
-  for (const r of STAT_ROWS) {
+  for (const r of STAT_ROWS[league.id]) {
     const a = sa.get(r.key);
     const h = sh.get(r.key);
     if (a == null || h == null || a === '' || h === '') continue;
     const val = r.value ?? ((v: string) => Number(v));
     const show = r.show ?? ((v: string) => v);
-    stats.push({ label: t.espn.stats[r.key], away: show(a), home: show(h), awayValue: val(a) || 0, homeValue: val(h) || 0, lowerIsBetter: !!r.lowerIsBetter });
+    stats.push({ label: t.league.stats[r.key], away: show(a), home: show(h), awayValue: val(a) || 0, homeValue: val(h) || 0, lowerIsBetter: !!r.lowerIsBetter });
   }
 
   const leaderOf = (side: 'away' | 'home', cat: string) => {
     const team = (d.leaders ?? []).find((x: any) => sideOf(x.team?.id) === side);
     const l = team?.leaders?.find((x: any) => x.name === cat)?.leaders?.[0];
-    return l ? { name: String(l.athlete?.displayName ?? '?'), line: t.espn.leaderLine(String(l.displayValue ?? '')) } : null;
+    return l ? { name: String(l.athlete?.displayName ?? '?'), line: t.league.leaderLine(String(l.displayValue ?? '')) } : null;
   };
-  const leaders = Object.entries(t.espn.leaderCategories)
-    .map(([cat, category]) => ({ category, away: leaderOf('away', cat), home: leaderOf('home', cat) }))
+  const leaders = LEADER_CATEGORIES[league.id]
+    .map((cat) => ({ category: t.league.leaderCategories[cat], away: leaderOf('away', cat), home: leaderOf('home', cat) }))
     .filter((l) => l.away || l.home);
 
   let situation: LiveInfo['situation'] = null;
@@ -391,7 +405,7 @@ export async function fetchLive(gameId: string, playoffs: boolean): Promise<Live
 
 function streakText(v: unknown): string | null {
   const m = /^([WLT])(\d+)$/.exec(String(v ?? ''));
-  return m ? t.espn.streak(m[1] as 'W' | 'L' | 'T', m[2]) : null;
+  return m ? t.league.streak(m[1] as 'W' | 'L' | 'T', m[2]) : null;
 }
 
 /** A standings entry's numeric stat (value, or its display text), null when missing. */
@@ -409,7 +423,7 @@ export async function fetchStandings(season: number): Promise<NflStandings> {
     divisions: (conf.children ?? []).map((div: any) => {
       const [c, dir] = String(div.name ?? '').split(' ');
       return {
-        name: `${c} ${t.espn.directions[dir] ?? dir ?? ''}`.trim(),
+        name: `${c} ${t.league.directions[dir] ?? dir ?? ''}`.trim(),
         // ESPN doesn't list a division's teams in standings order: sort them by conference
         // seed (ESPN applies the tiebreakers, division ones first), then by win percentage.
         teams: (div.standings?.entries ?? [])

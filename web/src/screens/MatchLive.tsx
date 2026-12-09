@@ -131,7 +131,7 @@ export function MatchLive({ game }: { game: GameDto }) {
             {[...d.scoring].reverse().map((s, i) => (
               <li key={i}>
                 <span className="live-when">
-                  {t.match.period(s.period)}
+                  {t.league.period(s.period)}
                   <small>{s.clock}</small>
                 </span>
                 <span className="live-what">
@@ -162,7 +162,7 @@ function WinChart({ data, awayAbbr, homeAbbr, playoffs }: { data: LiveDto; awayA
   const last = data.winProb.at(-1)!;
   const area = `M0,${H / 2} L${pts.join(' L')} L${x(last.t).toFixed(1)},${H / 2} Z`;
   const quarters = periodEnds(league, data.length, playoffs);
-  const labels = [...quarters, data.length].map((_, i) => t.match.period(i + 1));
+  const labels = [...quarters, data.length].map((_, i) => t.league.period(i + 1));
   const bounds = [0, ...quarters, data.length];
 
   return (

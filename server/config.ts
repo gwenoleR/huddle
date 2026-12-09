@@ -69,7 +69,7 @@ export const INITIAL_START_WEEK = Number(process.env.START_WEEK ?? seed?.startWe
 /** Language of the app and notifications (dictionaries in shared/i18n). Only "fr" exists for now. */
 export const APP_LANG = isLang(process.env.APP_LANG) ? process.env.APP_LANG! : DEFAULT_LANG;
 /** The instance's texts, in its language. */
-export const t = messages(APP_LANG);
+export const t = messages(APP_LANG, league.id);
 
 /** Displayed name (title, login screen, installed app); the short name goes under the icon. */
 export const APP_NAME = process.env.APP_NAME?.trim() || t.common.appName;
@@ -86,5 +86,5 @@ function points(raw: string | undefined, fallback: number): number {
 
 /** « S9 », « Semaine 9 », « Wild Card »… in the instance's language. */
 export function weekLabel(week: number, long = false): string {
-  return t.common.weekLabel(week, long);
+  return t.league.weekLabel(week, long);
 }

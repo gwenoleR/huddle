@@ -97,7 +97,7 @@ export function TeamSheet({ me, theme }: { me: Me; theme: 'dark' | 'light' }) {
                   'bye' in g ? (
                     <li key={`bye-${g.week}`}>
                       <span className="team-game muted">
-                        <span className="team-week">{t.common.weekLabel(g.week)}</span>
+                        <span className="team-week">{t.league.weekLabel(g.week)}</span>
                         <span className="small">{t.team.bye}</span>
                       </span>
                     </li>

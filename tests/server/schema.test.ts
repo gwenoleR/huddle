@@ -10,7 +10,7 @@ const columns = (db: DatabaseSync, table: string) => (db.prepare(`PRAGMA table_i
 describe('database migrations', () => {
   it('fresh database: all tables, at the latest version', () => {
     const db = fresh();
-    expect(migrate(db).map((m) => m.version)).toEqual([1, 2, 3, 4]);
+    expect(migrate(db).map((m) => m.version)).toEqual([1, 2, 3, 4, 5]);
     expect(tables(db)).toEqual(
       ['bonus_picks', 'espn_cache', 'games', 'meta', 'picks', 'player_seasons', 'players', 'push_subscriptions', 'sent_notifications', 'sessions', 'teams'].sort()
     );
@@ -50,19 +50,19 @@ describe('database migrations', () => {
   it('a new migration added later runs alone', () => {
     const db = fresh();
     migrate(db);
-    const next: Migration = { version: 5, name: 'nickname', sql: 'ALTER TABLE players ADD COLUMN nickname TEXT;' };
-    expect(migrate(db, [...MIGRATIONS, next]).map((m) => m.version)).toEqual([5]);
+    const next: Migration = { version: 6, name: 'nickname', sql: 'ALTER TABLE players ADD COLUMN nickname TEXT;' };
+    expect(migrate(db, [...MIGRATIONS, next]).map((m) => m.version)).toEqual([6]);
     expect(columns(db, 'players')).toContain('nickname');
-    expect(schemaVersion(db)).toBe(5);
+    expect(schemaVersion(db)).toBe(6);
   });
 
   it('a failing migration is rolled back entirely, and the message says which one', () => {
     const db = fresh();
     migrate(db);
-    const broken: Migration = { version: 5, name: 'broken', sql: 'CREATE TABLE temp_x (a INT); ALTER TABLE nope ADD COLUMN b INT;' };
-    expect(() => migrate(db, [...MIGRATIONS, broken])).toThrow('Migration 5 (broken) failed');
+    const broken: Migration = { version: 6, name: 'broken', sql: 'CREATE TABLE temp_x (a INT); ALTER TABLE nope ADD COLUMN b INT;' };
+    expect(() => migrate(db, [...MIGRATIONS, broken])).toThrow('Migration 6 (broken) failed');
     expect(tables(db)).not.toContain('temp_x');
-    expect(schemaVersion(db)).toBe(4);
+    expect(schemaVersion(db)).toBe(5);
   });
 
   it('version numbers are sequential, without duplicates', () => {

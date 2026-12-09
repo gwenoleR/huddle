@@ -15,8 +15,6 @@ export const match = {
   resultLetter: { W: 'V', L: 'D', T: 'N' } as Record<'W' | 'L' | 'T', string>,
 
   /** During and after the game. */
-  /** Quarter: « Q1 »… then « Prol. ». */
-  period: (p: number) => (p > 4 ? 'Prol.' : `Q${p}`),
   /** « Les <b>Bills</b> ont la balle »: sentence pieces, the (highlighted) team in the middle. */
   hasBall: <T>(team: T): readonly [string, T, string] => ['Les ', team, ' ont la balle'],
   redZone: 'Zone rouge',

@@ -42,13 +42,6 @@ describe('English instance', () => {
     expect([weekLabel(9), weekLabel(9, true), weekLabel(22)]).toEqual(['W9', 'Week 9', 'Super Bowl']);
   });
 
-  it('the late-game check reads the English game details', () => {
-    expect(t.espn.detail.isLate(t.espn.detail.running(4, '2:00'))).toBe(true);
-    expect(t.espn.detail.isLate(t.espn.detail.endOfPeriod(4))).toBe(true);
-    expect(t.espn.detail.isLate(t.espn.detail.running(5, '7:00'))).toBe(true);
-    expect(t.espn.detail.isLate(t.espn.detail.running(3, '2:00'))).toBe(false);
-    expect(t.espn.detail.isLate(t.espn.detail.halftime)).toBe(false);
-  });
 });
 
 describe('English words', () => {

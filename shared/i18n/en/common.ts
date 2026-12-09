@@ -1,4 +1,4 @@
-/** Words and formats shared by everyone: weeks, numbers, generic errors. */
+/** Words and formats shared by everyone: numbers, generic errors. */
 import type { Messages } from '../index';
 
 /** "1 pick", "2 picks", "0 picks". For words with an irregular plural, pass the plural. */
@@ -12,12 +12,6 @@ const ordinal = (n: number) => {
   return `${n}${suffix}`;
 };
 
-const PLAYOFF_WEEKS: Record<number, { short: string; long: string }> = {
-  19: { short: 'Wild Card', long: 'Wild Card' },
-  20: { short: 'Div.', long: 'Divisional Round' },
-  21: { short: 'Conf.', long: 'Conference Championships' },
-  22: { short: 'Super Bowl', long: 'Super Bowl' }
-};
 
 export const common = {
   /** Language of dates and numbers (Intl) and of the page (<html lang>). */
@@ -41,12 +35,6 @@ export const common = {
   /** Same as ordinal in English (seed, position). */
   ordinalFem: ordinal,
 
-  /** App weeks: 1 to 18 = regular season, then 19 Wild Card, 20 Div., 21 Conf., 22 Super Bowl. */
-  weekLabel: (week: number, long = false) => {
-    const w = PLAYOFF_WEEKS[week];
-    if (w) return long ? w.long : w.short;
-    return long ? `Week ${week}` : `W${week}`;
-  },
 
   /** Scoring reminder at the top of the leaderboard: "1 pt per correct pick, 2 in the playoffs". */
   scoring: (regular: number, playoffs: number) =>

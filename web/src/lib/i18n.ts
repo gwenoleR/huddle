@@ -29,9 +29,9 @@ export let league: League = LEAGUES.nfl;
 
 export function applyConfig(c: ConfigDto) {
   config = c;
-  t = messages(c.lang);
   // A config stored by an older version has no league: those only ran the NFL.
   league = LEAGUES[isLeagueId(c.league) ? c.league : 'nfl'];
+  t = messages(c.lang, league.id);
   if (typeof document !== 'undefined') {
     document.title = c.appName;
     document.documentElement.lang = t.common.htmlLang;

@@ -64,16 +64,19 @@ describe('reminder before kickoff', () => {
 });
 
 describe('your pick flips', () => {
-  const live = (score: [number, number], detail: string) => addGame({ id: 'g', week: 10, status: 'live', score, detail, away: 'BUF', home: 'KC' });
+  /** « Q4 · 8:00 »: the period comes with the status line, as from the sync. */
+  const quarter = (detail: string) => Number(/^Q(\d)/.exec(detail)?.[1]);
+  const live = (score: [number, number], detail: string) =>
+    addGame({ id: 'g', week: 10, status: 'live', score, detail, period: quarter(detail), away: 'BUF', home: 'KC' });
 
-  it('notifies when the leading team changes in the fourth quarter', async () => {
+  it('notifies when the leading team changes in the last quarter (the period, not the translated text)', async () => {
     live([10, 7], 'Q4 · 8:00');
     picks('g', { Gwen: 'away', Audrey: 'home' });
     pick('Bud', 'g', 'away'); // not subscribed
     await notificationsTick(NOW);
     expect(sent()).toEqual([]); // first reading: just records who leads
 
-    setGame('g', { home_score: 14, detail: 'Q4 · 3:10' });
+    setGame('g', { home_score: 14, detail: 'Q4 · 3:10', period: 4 });
     await notificationsTick(NOW);
     const out = sent();
     expect(out).toHaveLength(2);
@@ -88,10 +91,10 @@ describe('your pick flips', () => {
     live([10, 7], 'Q2 · 5:00');
     picks('g', { Gwen: 'away' });
     await notificationsTick(NOW);
-    setGame('g', { home_score: 14, detail: 'Q3 · 1:00' });
+    setGame('g', { home_score: 14, detail: 'Q3 · 1:00', period: 3 });
     await notificationsTick(NOW);
     expect(sent()).toEqual([]);
-    setGame('g', { detail: 'Q4 · 14:00' }); // KC still ahead: no flip
+    setGame('g', { detail: 'Q4 · 14:00', period: 4 }); // KC still ahead: no flip
     await notificationsTick(NOW);
     expect(sent()).toEqual([]);
   });

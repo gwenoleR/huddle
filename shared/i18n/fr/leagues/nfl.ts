@@ -1,6 +1,6 @@
 /**
- * Texts derived from ESPN data (in English): game status, injuries, plays, stats,
- * standings. Each function receives ESPN's raw data and returns the sentence in the language.
+ * NFL texts: week and playoff round names, game clock, and texts derived from ESPN data (in English):
+ * game status, injuries, plays, stats, standings. Each function receives ESPN's raw data and returns the sentence in the language.
  */
 
 const yards = (n: unknown) => {
@@ -11,16 +11,31 @@ const yards = (n: unknown) => {
 /** Quarter: « Q3 », overtime « Prol. ». */
 const quarter = (period: number) => (period > 4 ? 'Prol.' : `Q${period}`);
 
-export const espn = {
+const PLAYOFF_WEEKS: Record<number, { short: string; long: string }> = {
+  19: { short: 'Wild Card', long: 'Wild Card' },
+  20: { short: 'Div.', long: 'Tour de division' },
+  21: { short: 'Conf.', long: 'Finales de conférence' },
+  22: { short: 'Super Bowl', long: 'Super Bowl' }
+};
+
+export const nfl = {
+  /** App weeks: 1 to 18 = regular season, then 19 Wild Card, 20 Div., 21 Conf., 22 Super Bowl. */
+  weekLabel: (week: number, long = false) => {
+    const w = PLAYOFF_WEEKS[week];
+    if (w) return long ? w.long : w.short;
+    return long ? `Semaine ${week}` : `S${week}`;
+  },
+
+  /** Quarter: « Q1 »… then « Prol. ». */
+  period: (p: number) => (p > 4 ? 'Prol.' : `Q${p}`),
+
   /** Status line under the score, stored with the game. */
   detail: {
     final: (overtime: boolean): string => (overtime ? 'Terminé · prol.' : 'Terminé'),
     postponed: 'Reporté',
     halftime: 'Mi-temps',
     endOfPeriod: (period: number) => `Fin ${quarter(period)}`,
-    running: (period: number, clock: string | null) => (clock ? `${quarter(period)} · ${clock}` : quarter(period)),
-    /** Is the game in its last quarter or in overtime? (reads the texts above) */
-    isLate: (detail: string | null) => /^(Q4|Fin Q4|Prol)/.test(detail ?? '')
+    running: (period: number, clock: string | null) => (clock ? `${quarter(period)} · ${clock}` : quarter(period))
   },
 
   /** Body part of an injury (ESPN's text as is if unknown). */

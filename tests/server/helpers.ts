@@ -52,6 +52,8 @@ export interface GameOpts {
   score?: [number, number];
   status?: 'scheduled' | 'live' | 'final' | 'postponed';
   detail?: string | null;
+  /** Current period (quarter) of a game in progress. */
+  period?: number | null;
 }
 
 /** Adds a game; with a score and no status, it is final and the winner is derived. */
@@ -61,13 +63,13 @@ export function addGame(o: GameOpts = {}): string {
   const [a, h] = o.score ?? [null, null];
   const winner = status === 'final' && a != null && h != null ? (a > h ? 'away' : h > a ? 'home' : 'tie') : null;
   db.prepare(
-    `INSERT INTO games (id, season, week, kickoff, status, detail, away_id, home_id, away_score, home_score, winner, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
-  ).run(id, o.season ?? 2026, o.week ?? 10, o.kickoff ?? NOW - DAY, status, o.detail ?? null, TEAMS[o.away ?? 'BUF'].id, TEAMS[o.home ?? 'KC'].id, a, h, winner);
+    `INSERT INTO games (id, season, week, kickoff, status, detail, period, away_id, home_id, away_score, home_score, winner, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+  ).run(id, o.season ?? 2026, o.week ?? 10, o.kickoff ?? NOW - DAY, status, o.detail ?? null, o.period ?? null, TEAMS[o.away ?? 'BUF'].id, TEAMS[o.home ?? 'KC'].id, a, h, winner);
   return id;
 }
 
-export function setGame(id: string, fields: { status?: string; away_score?: number; home_score?: number; detail?: string | null; winner?: string | null }) {
+export function setGame(id: string, fields: { status?: string; away_score?: number; home_score?: number; detail?: string | null; period?: number | null; winner?: string | null }) {
   for (const [k, v] of Object.entries(fields)) db.prepare(`UPDATE games SET ${k} = ? WHERE id = ?`).run(v as never, id);
 }
 

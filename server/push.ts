@@ -1,4 +1,5 @@
 import webpush from 'web-push';
+import { league } from './league';
 import { PUBLIC_URL, currentSeason, t, weekLabel } from './config';
 import { db, getMeta, setMeta, startWeek } from './db';
 import { standings } from './scoring';
@@ -139,14 +140,14 @@ async function weekResults(now: number) {
 }
 
 /**
- * "Your pick is flipping": in the last quarter (or overtime), when the leading team changes,
+ * "Your pick is flipping": in the last period (or overtime), when the leading team changes,
  * notify those who picked this game. A tie doesn't count as a change.
  * A comeback in the final seconds may only be seen once the game is already final: it counts too.
  */
 async function flips() {
   const games = db
     .prepare(
-      `SELECT g.id, g.status, g.detail, g.away_score AS a, g.home_score AS h,
+      `SELECT g.id, g.status, g.detail, g.period, g.away_score AS a, g.home_score AS h,
               ta.name AS awayName, ta.abbr AS awayAbbr, th.name AS homeName, th.abbr AS homeAbbr
        FROM games g JOIN teams ta ON ta.id = g.away_id JOIN teams th ON th.id = g.home_id
        WHERE g.season = ? AND g.week >= ? AND g.away_score IS NOT NULL
@@ -156,6 +157,7 @@ async function flips() {
     id: string;
     status: string;
     detail: string | null;
+    period: number | null;
     a: number;
     h: number;
     awayName: string;
@@ -168,7 +170,7 @@ async function flips() {
     const key = `lead:${g.id}`;
     const prev = getMeta(key);
     const lead = g.a > g.h ? 'away' : g.h > g.a ? 'home' : null;
-    const late = g.status === 'final' || t.espn.detail.isLate(g.detail);
+    const late = g.status === 'final' || (g.period ?? 0) >= league.clock.periods;
 
     if (lead && prev && lead !== prev && late) {
       const leadName = lead === 'away' ? g.awayName : g.homeName;
