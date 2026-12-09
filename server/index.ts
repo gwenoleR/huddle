@@ -4,9 +4,10 @@ import fastifyStatic from '@fastify/static';
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { HOST, PORT, PUBLIC_URL, SYNC_ENABLED, WEB_DIR, currentSeason, t } from './config';
-import { db, startWeek } from './db';
+import { db, enabledLeagues, startWeek } from './db';
+import { withLeague } from './league';
 import { routes } from './routes';
-import { LOGO_DIR, syncTick } from './sync';
+import { LOGO_DIR, moveLegacyLogos, syncTick } from './sync';
 import { notificationsTick } from './push';
 import { bonusTick } from './bonus';
 import { resetIfNewVersion } from './espnCache';
@@ -20,6 +21,7 @@ await app.register(cookie);
 await app.register(routes);
 
 mkdirSync(LOGO_DIR, { recursive: true });
+moveLegacyLogos();
 await app.register(fastifyStatic, {
   root: LOGO_DIR,
   prefix: '/logos/',
@@ -55,6 +57,12 @@ let running = false;
 async function tick() {
   if (running) return;
   running = true;
+  // Each league the group plays, one after the other.
+  for (const id of enabledLeagues()) await withLeague(id, leagueTick);
+  running = false;
+}
+
+async function leagueTick() {
   try {
     if (SYNC_ENABLED) await syncTick();
   } catch (e) {
@@ -70,7 +78,6 @@ async function tick() {
   } catch (e) {
     console.error('[push] error', (e as Error).message);
   }
-  running = false;
 }
 void tick();
 setInterval(tick, 60_000);

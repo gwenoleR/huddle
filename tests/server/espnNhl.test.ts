@@ -5,10 +5,9 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../server/league', async (orig) => {
-  const o = await orig<typeof import('../../server/league')>();
-  const { LEAGUES } = await import('../../shared/leagues');
-  return { ...o, LEAGUE_ID: 'nhl', league: LEAGUES.nhl, espnLeague: { ...o.espnLeague, path: 'hockey/nhl', logos: 'nhl', season: (s: number) => s + 1 } };
+// An NHL instance (each test file runs in its own process).
+vi.hoisted(() => {
+  process.env.LEAGUE = 'nhl';
 });
 const { fetchLive, fetchMonth, fetchStandings, logoUrl } = await import('../../server/espn');
 

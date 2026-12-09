@@ -1,7 +1,12 @@
 /**
- * The league this instance runs for (LEAGUE, « nfl » by default), and how ESPN names it.
- * The league rules shared with the app are in shared/leagues.ts.
+ * The leagues an instance runs, and how ESPN names them. The league rules shared with the app are in
+ * shared/leagues.ts.
+ *
+ * Each request and each sync pass works on one league at a time: the league in use travels with the
+ * call (AsyncLocalStorage), and `league`, `espnLeague`, `t` and the SQL helpers below all follow it.
+ * Outside of any league context (startup, migrations), it is the instance's default league (LEAGUE).
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { LEAGUES, isLeagueId, type League, type LeagueId } from '../shared/leagues';
 
 export interface EspnLeague {
@@ -73,16 +78,46 @@ export function pickLeague(raw: string | undefined): LeagueId {
   return id;
 }
 
+/** The instance's default league (LEAGUE, « nfl » by default): the one its existing data belongs to. */
 export const LEAGUE_ID: LeagueId = pickLeague(process.env.LEAGUE);
-export const league: League = LEAGUES[LEAGUE_ID];
-export const espnLeague: EspnLeague = ESPN[LEAGUE_ID];
+
+const current = new AsyncLocalStorage<LeagueId>();
+
+/** Runs fn (and everything it awaits) for a league. */
+export function withLeague<T>(id: LeagueId, fn: () => T): T {
+  return current.run(id, fn);
+}
+
+/** The rest of the current request works on this league (Fastify hook). */
+export function enterLeague(id: LeagueId) {
+  current.enterWith(id);
+}
+
+/**
+ * An object that reads through to the current league's version of it: `league.calendar` is the
+ * calendar of the league in use, wherever it is read. Never keep a copy of its fields at module load.
+ */
+export function perLeague<T extends object>(get: () => T): T {
+  return new Proxy({} as T, {
+    get: (_, key) => Reflect.get(get(), key),
+    has: (_, key) => Reflect.has(get(), key),
+    ownKeys: () => Reflect.ownKeys(get()),
+    getOwnPropertyDescriptor: (_, key) => {
+      const d = Reflect.getOwnPropertyDescriptor(get(), key);
+      return d && { ...d, configurable: true };
+    }
+  });
+}
+
+export const league: League = perLeague(() => LEAGUES[leagueId()]);
+export const espnLeague: EspnLeague = perLeague(() => ESPN[leagueId()]);
 
 /**
  * The league the current request or sync works on. Rows of games, teams, bonus picks and season
  * points carry their league, and so do the meta keys that belong to one: everything that reads or
  * writes them goes through these helpers.
  */
-export const leagueId = (): LeagueId => LEAGUE_ID;
+export const leagueId = (): LeagueId => current.getStore() ?? LEAGUE_ID;
 
 /** SQL condition on a league column. The id comes from LEAGUES (checked above), never from a request. */
 export const inLeague = (column = 'league') => `${column} = '${leagueId()}'`;
@@ -104,3 +139,6 @@ export const LEAGUE_META_KEYS = [
   'sync_status',
   'title_series:'
 ];
+
+/** Keys of notifications already sent that belong to a league (game reminders and flips use game ids). */
+export const LEAGUE_NOTIFICATION_KEYS = ['week:', 'bonus-open:', 'bonus-remind:'];

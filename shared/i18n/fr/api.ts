@@ -5,6 +5,7 @@ export const api = {
   loginFirst: 'Connecte-toi d’abord',
   adminOnly: 'Réservé à l’admin',
   invalidName: 'Prénom invalide.',
+  invalidLeagues: 'Choisis au moins une ligue.',
   nameTaken: 'Ce prénom existe déjà.',
   invalidPin: 'Le code fait 4 chiffres.',
   unknownPlayer: 'Joueur inconnu.',

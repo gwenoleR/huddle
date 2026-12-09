@@ -19,6 +19,7 @@ export const DEFAULT_CONFIG: ConfigDto = {
   appShortName: fr.common.appShortName,
   lang: 'fr',
   league: 'nfl',
+  leagues: ['nfl'],
   headlineGames: null,
   points: { regular: 1, playoffs: 2 }
 };

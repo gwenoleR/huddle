@@ -26,7 +26,7 @@ describe('instance settings', () => {
   it('/api/config: name, language, league and scoring, without login', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/config' });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ appName: 'Les Gros Pronos', appShortName: 'Gros', lang: 'fr', league: 'nfl', headlineGames: null, points: { regular: 2, playoffs: 5 } });
+    expect(res.json()).toEqual({ appName: 'Les Gros Pronos', appShortName: 'Gros', lang: 'fr', league: 'nfl', leagues: ['nfl'], headlineGames: null, points: { regular: 2, playoffs: 5 } });
   });
 
   it('the installable app manifest carries the instance name', async () => {

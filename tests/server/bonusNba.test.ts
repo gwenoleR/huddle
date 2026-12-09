@@ -7,10 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LeagueStandings } from '../../server/espn';
 import { leagueKey } from '../../server/league';
 
-vi.mock('../../server/league', async (orig) => {
-  const o = await orig<typeof import('../../server/league')>();
-  const { LEAGUES } = await import('../../shared/leagues');
-  return { ...o, LEAGUE_ID: 'nba', league: LEAGUES.nba, espnLeague: { ...o.espnLeague, months: [10, 11, 12, 1, 2, 3, 4, 5, 6] } };
+// An NBA instance (each test file runs in its own process).
+vi.hoisted(() => {
+  process.env.LEAGUE = 'nba';
 });
 vi.mock('../../server/espn', async (orig) => ({ ...(await orig<typeof import('../../server/espn')>()), fetchStandings: vi.fn(), fetchMonth: vi.fn() }));
 

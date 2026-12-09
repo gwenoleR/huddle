@@ -11,6 +11,10 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
   settings that belong to a league (bonus, start week, headline games…) are kept per league: the
   groundwork for running several leagues in one instance. Existing data is moved to the instance's
   league on startup (migration 7); nothing changes on screen.
+- The server can run several leagues at once: each request works on the league the app asks for
+  (`X-League` header) among those the group plays (`/api/admin/leagues`, the instance's `LEAGUE` by
+  default), and the sync, bonus and notifications go through each of them in turn. Team logos move to
+  one folder per league (`logos/nfl/`…) and cached ESPN data is kept per league.
 
 ## [1.3.0] - 2026-12-09
 

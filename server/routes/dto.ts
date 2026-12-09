@@ -3,7 +3,7 @@ import type { GameDto, TeamDto } from '../../shared/api';
 import { db, startWeek } from '../db';
 import type { Me } from '../auth';
 import { pointsFor } from '../scoring';
-import { inLeague } from '../league';
+import { inLeague, leagueId } from '../league';
 
 export interface TeamRow {
   id: string;
@@ -49,8 +49,8 @@ export function teamDto(t: TeamRow): TeamDto {
     fullName: t.display_name,
     color: `#${color}`,
     textColor: readableOn(color),
-    logo: `/logos/${abbr}.png`,
-    logoDark: `/logos/${abbr}-dark.png`
+    logo: `/logos/${leagueId()}/${abbr}.png`,
+    logoDark: `/logos/${leagueId()}/${abbr}-dark.png`
   };
 }
 

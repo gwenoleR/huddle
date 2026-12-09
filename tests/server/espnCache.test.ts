@@ -74,7 +74,8 @@ describe('ESPN cache', () => {
   it('survives a restart thanks to SQLite, including "forever"', async () => {
     await cached('done', async () => ({ stats: 'game over' }), { ttl: FOREVER });
     await cached('fresh', async () => ({ v: 1 }), { ttl: 10 * MIN });
-    expect(db.prepare("SELECT expires FROM espn_cache WHERE key = 'done'").get()).toEqual({ expires: null });
+    // Stored under the league in use.
+    expect(db.prepare("SELECT expires FROM espn_cache WHERE key = 'nfl:done'").get()).toEqual({ expires: null });
 
     forgetMemory(); // server restart
     const load = source();

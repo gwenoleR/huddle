@@ -9,6 +9,7 @@
  */
 import { APP_LANG, APP_VERSION } from './config';
 import { db, getMeta, setMeta } from './db';
+import { leagueKey } from './league';
 
 /** Infinite lifetime: the data no longer changes (game finished long ago). */
 export const FOREVER = Infinity;
@@ -87,7 +88,9 @@ function refresh<T>(key: string, load: () => Promise<T>, opts: CacheOptions<T>):
   return p;
 }
 
-export async function cached<T>(key: string, load: () => Promise<T>, opts: CacheOptions<T>): Promise<T> {
+/** Data of the league in use: the key is stored under that league (« nba:standings:2026 »). */
+export async function cached<T>(name: string, load: () => Promise<T>, opts: CacheOptions<T>): Promise<T> {
+  const key = leagueKey(name);
   const now = Date.now();
   const hit = read(key);
   if (hit && now < hit.expires) return hit.data as T;

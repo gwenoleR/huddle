@@ -1,5 +1,5 @@
 import webpush from 'web-push';
-import { inLeague, league } from './league';
+import { inLeague, league, leagueKey } from './league';
 import { PUBLIC_URL, currentSeason, t, weekLabel } from './config';
 import { db, getMeta, setMeta, startWeek } from './db';
 import { standings } from './scoring';
@@ -131,7 +131,7 @@ async function weekResults(now: number) {
 
   for (const w of weeks) {
     if (w.finals !== w.total) continue;
-    const key = `week:${currentSeason()}:${w.week}`;
+    const key = leagueKey(`week:${currentSeason()}:${w.week}`);
     if (alreadySent(key)) continue;
     markSent(key);
     if (w.last < now - 3 * 24 * 3600_000) continue; // old week on first startup: no notification
@@ -218,7 +218,7 @@ async function bonusNotifications(now: number) {
   const lock = bonusLockAt()!;
   const { points } = bonusSettings();
   const max = points.afc + points.nfc + points.sb;
-  const openKey = `bonus-open:${currentSeason()}`;
+  const openKey = leagueKey(`bonus-open:${currentSeason()}`);
   if (!alreadySent(openKey)) {
     markSent(openKey);
     for (const p of subscribedPlayers())
@@ -232,7 +232,7 @@ async function bonusNotifications(now: number) {
   if (lock - now > 75 * 60_000 || lock - now < 45 * 60_000) return;
   const done = new Set(bonusPicks().map((b) => b.playerId));
   for (const p of subscribedPlayers()) {
-    const key = `bonus-remind:${currentSeason()}:${p.id}`;
+    const key = leagueKey(`bonus-remind:${currentSeason()}:${p.id}`);
     if (done.has(p.id) || alreadySent(key)) continue;
     markSent(key);
     await sendToPlayer(p.id, {

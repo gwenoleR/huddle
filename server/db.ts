@@ -2,7 +2,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { DATA_DIR, DB_FILE, currentSeason, seed } from './config';
 import { migrate } from './schema';
-import { inLeague, leagueId, leagueKey } from './league';
+import { LEAGUE_ID, inLeague, leagueId, leagueKey } from './league';
+import { isLeagueId, type LeagueId } from '../shared/leagues';
 
 mkdirSync(DATA_DIR, { recursive: true });
 
@@ -45,6 +46,29 @@ export function transaction<T>(fn: () => T): T {
     db.exec('ROLLBACK');
     throw e;
   }
+}
+
+// ---------- Leagues ----------
+
+/** Leagues the group plays, in the admin's order; the instance's league (LEAGUE) until the admin picks. */
+export function enabledLeagues(): LeagueId[] {
+  try {
+    const ids = (JSON.parse(getMeta('leagues') ?? '[]') as unknown[]).filter((x): x is LeagueId => typeof x === 'string' && isLeagueId(x));
+    if (ids.length) return [...new Set(ids)];
+  } catch {
+    /* unreadable: default */
+  }
+  return [LEAGUE_ID];
+}
+
+export function setEnabledLeagues(ids: LeagueId[]) {
+  setMeta('leagues', JSON.stringify(ids));
+}
+
+/** The league a request asks for (X-League header), if the group plays it; otherwise the first one played. */
+export function requestLeague(asked: unknown): LeagueId {
+  const enabled = enabledLeagues();
+  return enabled.find((id) => id === asked) ?? enabled[0];
 }
 
 // ---------- Seasons ----------

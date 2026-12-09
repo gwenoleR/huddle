@@ -8,7 +8,7 @@
  * The first three use "IF NOT EXISTS": they describe tables that already existed before this file,
  * and must pass without breaking anything on a database already in service.
  */
-import { LEAGUE_ID, LEAGUE_META_KEYS, league } from './league';
+import { LEAGUE_ID, LEAGUE_META_KEYS, LEAGUE_NOTIFICATION_KEYS, league } from './league';
 import type { DatabaseSync } from 'node:sqlite';
 import { INITIAL_START_WEEK, currentSeason } from './config';
 
@@ -256,6 +256,10 @@ export const MIGRATIONS: Migration[] = [
       const rename = db.prepare('UPDATE meta SET key = ? WHERE key = ?');
       for (const { key } of db.prepare('SELECT key FROM meta').all() as { key: string }[])
         if (LEAGUE_META_KEYS.some((k) => key.startsWith(k))) rename.run(`${LEAGUE_ID}:${key}`, key);
+      // Notifications already sent stay sent.
+      const sent = db.prepare('UPDATE sent_notifications SET key = ? WHERE key = ?');
+      for (const { key } of db.prepare('SELECT key FROM sent_notifications').all() as { key: string }[])
+        if (LEAGUE_NOTIFICATION_KEYS.some((k) => key.startsWith(k))) sent.run(`${LEAGUE_ID}:${key}`, key);
     }
   }
 ];

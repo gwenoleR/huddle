@@ -6,6 +6,7 @@ export const api = {
   loginFirst: 'Log in first',
   adminOnly: 'Admins only',
   invalidName: 'Invalid name.',
+  invalidLeagues: 'Pick at least one league.',
   nameTaken: 'That name is already taken.',
   invalidPin: 'The PIN is 4 digits.',
   unknownPlayer: 'Unknown player.',

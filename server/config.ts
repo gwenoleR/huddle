@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { seasonAt as leagueSeasonAt } from '../shared/leagues';
-import { league } from './league';
+import { league, leagueId, perLeague } from './league';
 import { DEFAULT_LANG, isLang, messages } from '../shared/i18n';
 import path from 'node:path';
 
@@ -68,8 +68,8 @@ export const INITIAL_START_WEEK = Number(process.env.START_WEEK ?? seed?.startWe
 
 /** Language of the app and notifications (dictionaries in shared/i18n). Only "fr" exists for now. */
 export const APP_LANG = isLang(process.env.APP_LANG) ? process.env.APP_LANG! : DEFAULT_LANG;
-/** The instance's texts, in its language. */
-export const t = messages(APP_LANG, league.id);
+/** The instance's texts, in its language, for the league in use (see server/league.ts). */
+export const t = perLeague(() => messages(APP_LANG, leagueId()));
 
 /** Displayed name (title, login screen, installed app); the short name goes under the icon. */
 export const APP_NAME = process.env.APP_NAME?.trim() || t.common.appName;

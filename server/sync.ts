@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { SyncStatusDto } from '../shared/api';
 import { DATA_DIR, currentSeason, gamesPerWeek, t } from './config';
@@ -6,13 +6,24 @@ import { DATA_DIR, currentSeason, gamesPerWeek, t } from './config';
 export type SyncStatus = Omit<SyncStatusDto, 'espn'>;
 import { db, getMeta, setMeta, transaction } from './db';
 import { seasonWeeks } from '../shared/leagues';
-import { espnLeague, inLeague, league, leagueId, leagueKey } from './league';
+import { LEAGUE_ID, espnLeague, inLeague, league, leagueId, leagueKey } from './league';
 import { fetchMonth, fetchTeams, fetchWeek, logoUrl, type EspnGame } from './espn';
 import { selectGames, usDay, weekOfDay, weekStart, winPct } from './selection';
 import { cached } from './espnCache';
 
+/** Team logos, one folder per league (abbreviations repeat: ATL plays in all three). */
 const LOGO_DIR = path.join(DATA_DIR, 'logos');
 export { LOGO_DIR };
+const leagueLogoDir = () => path.join(LOGO_DIR, leagueId());
+
+/** Logos downloaded before leagues had their own folder belong to the instance's league. */
+export function moveLegacyLogos() {
+  const files = readdirSync(LOGO_DIR).filter((f) => f.endsWith('.png'));
+  if (!files.length) return;
+  const dir = path.join(LOGO_DIR, LEAGUE_ID);
+  mkdirSync(dir, { recursive: true });
+  for (const f of files) renameSync(path.join(LOGO_DIR, f), path.join(dir, f));
+}
 
 const HOUR = 60 * 60_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -30,10 +41,11 @@ export async function syncTeams() {
   });
 
   // Logos downloaded once and served by our server: phones don't depend on ESPN.
-  mkdirSync(LOGO_DIR, { recursive: true });
+  const dir = leagueLogoDir();
+  mkdirSync(dir, { recursive: true });
   for (const t of teams) {
     for (const dark of [false, true]) {
-      const file = path.join(LOGO_DIR, `${t.abbr.toLowerCase()}${dark ? '-dark' : ''}.png`);
+      const file = path.join(dir, `${t.abbr.toLowerCase()}${dark ? '-dark' : ''}.png`);
       if (existsSync(file)) continue;
       try {
         const res = await fetch(logoUrl(t.abbr, dark), { signal: AbortSignal.timeout(15_000) });
@@ -181,15 +193,23 @@ function activeWeeks(now: number): number[] {
   return rows.map((r) => r.week);
 }
 
-let lastFull = 0;
-let lastHourly = 0;
-let lastFast = 0;
-/** Season of the last full sync: when the season changes (June 1st), resync right away. */
-let lastSeason = 0;
+/** When each kind of sync last ran, per league. season: of the last full sync (resync right away when it changes, June 1st). */
+interface SyncClock {
+  full: number;
+  hourly: number;
+  fast: number;
+  season: number;
+}
+const clocks = new Map<string, SyncClock>();
+function clock(): SyncClock {
+  let c = clocks.get(leagueId());
+  if (!c) clocks.set(leagueId(), (c = { full: 0, hourly: 0, fast: 0, season: 0 }));
+  return c;
+}
 
 /** For tests: as on server startup. */
 export function resetSyncClock() {
-  lastFull = lastHourly = lastFast = lastSeason = 0;
+  clocks.clear();
 }
 
 function recordStatus(ok: boolean, message: string) {
@@ -208,13 +228,12 @@ async function fullSync(now: number) {
   try {
     const teams = await syncTeams();
     const games = await syncSeason();
-    lastFull = lastHourly = now;
-    lastSeason = currentSeason(now);
+    Object.assign(clock(), { full: now, hourly: now, season: currentSeason(now) });
     const msg = t.sync.done(teams, games);
     console.log(`[sync] season ${currentSeason()}: ${msg}`);
     recordStatus(true, msg);
   } catch (e) {
-    // No lastFull: retry on the next tick (every minute) instead of waiting 24 h.
+    // No full sync time: retry on the next tick (every minute) instead of waiting 24 h.
     const msg = (e as Error).message;
     console.error(`[sync] full sync failed: ${msg}`);
     recordStatus(false, msg);
@@ -233,18 +252,19 @@ function exclusive(fn: () => Promise<void>): Promise<void> {
 /** Called every minute: full season 1×/day, active weeks 1×/h, live games every 2 min. */
 export function syncTick(now = Date.now()) {
   return exclusive(async () => {
-    if (now - lastFull >= 24 * HOUR || currentSeason(now) !== lastSeason) return fullSync(now);
+    const c = clock();
+    if (now - c.full >= 24 * HOUR || currentSeason(now) !== c.season) return fullSync(now);
     const hot = hotWeeks(now);
-    if (hot.length && now - lastFast >= 2 * 60_000) {
+    if (hot.length && now - c.fast >= 2 * 60_000) {
       if (league.calendar === 'days') await syncDays(monthsAround(now, currentSeason(now)), { select: false, now });
       else for (const w of hot) await syncWeek(w);
-      lastFast = now;
+      c.fast = now;
       return;
     }
-    if (now - lastHourly >= HOUR) {
+    if (now - c.hourly >= HOUR) {
       if (league.calendar === 'days') await syncDays(monthsAround(now, currentSeason(now)), { select: false, now });
       else for (const w of activeWeeks(now)) await syncWeek(w);
-      lastHourly = now;
+      c.hourly = now;
     }
   });
 }

@@ -17,7 +17,8 @@ export interface LeagueStandings {
   conferences: { abbr: string; divisions: { name: string; teams: StandingTeam[] }[] }[];
 }
 
-const BASE = process.env.ESPN_BASE ?? `https://site.api.espn.com/apis/site/v2/sports/${espnLeague.path}`;
+/** ESPN's API for the league in use (ESPN_BASE: a fixed address, for tests). */
+const base = () => process.env.ESPN_BASE ?? `https://site.api.espn.com/apis/site/v2/sports/${espnLeague.path}`;
 const UA = 'huddle/1.0';
 
 // ---------- ESPN calls: counter and pause ----------
@@ -124,7 +125,7 @@ export function logoUrl(abbr: string, dark = false) {
 }
 
 export async function fetchTeams(): Promise<EspnTeam[]> {
-  const d = await getJson(`${BASE}/teams`);
+  const d = await getJson(`${base()}/teams`);
   return d.sports[0].leagues[0].teams.map(({ team: t }: any) => ({
     id: String(t.id),
     abbr: t.abbreviation,
@@ -141,7 +142,7 @@ export async function fetchTeams(): Promise<EspnTeam[]> {
  * be set by the caller (0 here). Preseason and exhibition games (All-Star) are left out.
  */
 export async function fetchMonth(month: string): Promise<EspnGame[]> {
-  const d = await getJson(`${BASE}/scoreboard?dates=${month}&limit=1000`);
+  const d = await getJson(`${base()}/scoreboard?dates=${month}&limit=1000`);
   return (d.events ?? [])
     .filter((e: any) => [2, 3, 5].includes(Number(e.season?.type)))
     .map((e: any) => {
@@ -160,7 +161,7 @@ export async function fetchMonth(month: string): Promise<EspnGame[]> {
 }
 
 export async function fetchWeek(season: number, appWeek: number): Promise<EspnGame[]> {
-  const d = await getJson(`${BASE}/scoreboard?${espnLeague.weekQuery(season, appWeek)}`);
+  const d = await getJson(`${base()}/scoreboard?${espnLeague.weekQuery(season, appWeek)}`);
   return (d.events ?? []).map((e: any) => parseEvent(e, appWeek)).filter(Boolean) as EspnGame[];
 }
 
@@ -243,7 +244,7 @@ const posRank = (p: string | null) => {
 };
 
 export async function fetchPreview(gameId: string): Promise<Preview> {
-  const d = await getJson(`${BASE}/summary?event=${encodeURIComponent(gameId)}`);
+  const d = await getJson(`${base()}/summary?event=${encodeURIComponent(gameId)}`);
   const comp = d.header?.competitions?.[0];
   const competitors: any[] = comp?.competitors ?? [];
   const sideOf = (teamId: unknown) => competitors.find((c) => String(c.id) === String(teamId))?.homeAway as 'away' | 'home' | undefined;
@@ -368,7 +369,7 @@ function ratio(v: string) {
 }
 
 export async function fetchLive(gameId: string, playoffs: boolean): Promise<LiveInfo> {
-  const d = await getJson(`${BASE}/summary?event=${encodeURIComponent(gameId)}`);
+  const d = await getJson(`${base()}/summary?event=${encodeURIComponent(gameId)}`);
   const comp = d.header?.competitions?.[0];
   const competitors: any[] = comp?.competitors ?? [];
   const sideOf = (teamId: unknown) => (competitors.find((c) => String(c.id) === String(teamId))?.homeAway as 'away' | 'home' | undefined) ?? null;
@@ -490,7 +491,7 @@ function statValue(e: any, name: string): number | null {
 const seedOf = (e: any) => statValue(e, 'playoffSeed') || null;
 
 export async function fetchStandings(season: number): Promise<LeagueStandings> {
-  const d = await getJson(`${BASE.replace('/apis/site/v2/', '/apis/v2/')}/standings?season=${espnLeague.season(season)}&level=3`);
+  const d = await getJson(`${base().replace('/apis/site/v2/', '/apis/v2/')}/standings?season=${espnLeague.season(season)}&level=3`);
   const conferences = (d.children ?? []).map((conf: any) => ({
     abbr: (() => {
       const abbr = String(conf.abbreviation ?? conf.name);

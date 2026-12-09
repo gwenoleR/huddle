@@ -242,8 +242,10 @@ export interface ConfigDto {
   appShortName: string;
   /** Language of the texts (dictionaries in shared/i18n). */
   lang: string;
-  /** League of the instance (rules in shared/leagues.ts). */
+  /** League of this request (rules in shared/leagues.ts): the one asked for (X-League), or the first played. */
   league: LeagueId;
+  /** Leagues the group plays, in order. */
+  leagues: LeagueId[];
   /** Leagues played every night: headline games offered each week, null = every game. */
   headlineGames: number | null;
   points: { regular: number; playoffs: number };
