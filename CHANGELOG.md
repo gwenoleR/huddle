@@ -6,12 +6,22 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-09
+
+Huddle 2.0: one group, several leagues. The NFL, the NBA and the NHL can now be played in the same
+app, each with its own standings; everyone switches from a button at the top of the screen and keeps
+the leagues they care about.
+
+Nothing to do: your group keeps playing its league, and its admin can add others from the
+Administration page. The database is upgraded on startup (migrations 7 and 8) and can't be opened by
+1.x afterwards. If your compose file pins `:1`, move to `:2` (or `latest`) to get this version.
+
 ### Added
 - One group, several leagues: when creating the group, its admin picks the leagues it plays (NFL, NBA,
   NHL, any mix), and can change them later in the admin. Everyone switches league from the league
-  button at the top of the Matches and Standings screens (it opens the list of the group's leagues),
-  or from their profile; each phone remembers
-  its league, with its own games, standings and bonus.
+  button at the top of the Matches and Standings screens (it opens the list of the group's leagues);
+  each phone remembers its league, with its own games, standings and bonus. League logos (light and
+  dark) are downloaded once and served by the server.
 - My leagues (profile): everyone plays every league of the group to start with, and can leave one; you
   only show in the standings of the leagues you play and only get their notifications (picking a game
   of a league brings you back). When the group plays several leagues, notifications name their league
@@ -126,7 +136,8 @@ has been using all season, packaged so that any group can host its own. MIT lice
 - Docker image for amd64 and arm64 on `ghcr.io/gwenoler/huddle`.
 - Upgrade safety: every release's sample database must migrate cleanly with later versions.
 
-[Unreleased]: https://github.com/gwenoleR/huddle/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/gwenoleR/huddle/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/gwenoleR/huddle/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/gwenoleR/huddle/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/gwenoleR/huddle/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/gwenoleR/huddle/compare/v1.0.0...v1.1.0
