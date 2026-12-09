@@ -33,3 +33,26 @@
 .pr-at { font-family: var(--font-display); font-size: 20px; font-weight: 600; color: var(--ink-muted); }
 .pr-score { font-family: var(--font-display); font-weight: 800; font-size: 40px; line-height: 40px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pr-score-sep { margin: 0 4px; color: var(--ink-muted); font-weight: 600; }
+
+/* MiniMatchCard: one line per game */
+.pr-mini { display: grid; grid-template-columns: 1fr 76px 1fr 28px; align-items: center; gap: 6px var(--space-2); padding: 6px 4px 6px 6px; background: var(--surface-100); border: 1px solid var(--line); border-radius: var(--radius-md); }
+.pr-mini.pr-match-win { border-color: var(--correct); }
+.pr-mini.pr-match-loss { border-color: var(--wrong); }
+.pr-mini-on { border-color: var(--accent); }
+.pr-mini-side { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-2); border-radius: var(--radius-sm, 8px); border: 2px solid transparent; background: var(--surface-200); color: inherit; font: inherit; cursor: default; min-width: 0; }
+.pr-mini-home { flex-direction: row-reverse; }
+.pr-mini-abbr { font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+.pr-mini-mid { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.pr-mini-score { font-family: var(--font-display); font-weight: 800; font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pr-mini-score .pr-score-sep { margin: 0 2px; }
+.pr-mini-time { font-size: 14px; font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.pr-mini-status { font-size: 11px; color: var(--ink-muted); white-space: nowrap; }
+.pr-mini-on .pr-mini-status { color: var(--accent); font-weight: 600; }
+.pr-mini-go { display: grid; place-items: center; height: 44px; font-size: 22px; color: var(--ink-muted); text-decoration: none; }
+/* The group's picks: its own row under the two teams (not under the chevron), aligned with them. */
+.pr-mini-bar { grid-column: 1 / 4; display: flex; gap: 3px; height: 4px; margin: 0 2px 2px; }
+.pr-mini-bar > span { border-radius: var(--radius-pill); min-width: 0; }
+.pr-mini-bar-empty > span { background: var(--surface-200); }
+.pr-mini-side.pr-side-picked { border-color: var(--brand); background: var(--surface-100); }
+.pr-mini-side.pr-side-picked .pr-mini-abbr { color: var(--brand); }
+.pr-mini-side.pr-side-lost { opacity: .5; }

@@ -5,7 +5,7 @@ import { applyConfig, t } from '../../web/src/lib/i18n';
 import { standingText } from '../../web/src/lib/labels';
 
 // The app switches language from the instance settings, before the first render.
-applyConfig({ appName: 'Huddle', appShortName: 'Huddle', lang: 'en', league: 'nfl', points: { regular: 1, playoffs: 2 } });
+applyConfig({ appName: 'Huddle', appShortName: 'Huddle', lang: 'en', league: 'nfl', headlineGames: null, points: { regular: 1, playoffs: 2 } });
 
 describe('app in English', () => {
   it('the page itself', () => {

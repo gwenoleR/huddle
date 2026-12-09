@@ -112,6 +112,25 @@ describe('league played every night', () => {
   });
 });
 
+describe('every game of the week (the default)', () => {
+  it('without GAMES_PER_WEEK, every game of the season is kept, far weeks included; nothing chosen', async () => {
+    delete process.env.GAMES_PER_WEEK;
+    try {
+      const games = [game('2026-10-20', 0, 1), game('2026-10-21', 2, 3), game('2026-11-20', 4, 5)];
+      fetchMonth.mockResolvedValue(games);
+      await sync.syncDays(['202610'], { select: true, now: Date.parse('2026-10-19T12:00:00Z') });
+      expect(stored()).toEqual([
+        { id: games[0].id, week: 1 },
+        { id: games[1].id, week: 1 },
+        { id: games[2].id, week: 5 }
+      ]);
+      expect(db.prepare("SELECT COUNT(*) AS n FROM meta WHERE key LIKE 'selection:%'").get()).toEqual({ n: 0 });
+    } finally {
+      process.env.GAMES_PER_WEEK = '3';
+    }
+  });
+});
+
 describe("the admin's say on headline games", () => {
   it('adds a game, takes one out; never a started game, nor one already picked', async () => {
     const now = Date.parse('2026-10-19T12:00:00Z');

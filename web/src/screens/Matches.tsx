@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useRef } from 'react';
-import { MatchCard, WeekPicker } from '../ds';
+import { MatchCard, MiniMatchCard, WeekPicker } from '../ds';
 import type { Me } from '../lib/api';
 import { useBonus, usePick, useWeek, useWeeks } from '../lib/data';
-import { dayLabel, kickoffLabel } from '../lib/format';
-import { config, t } from '../lib/i18n';
+import { dayLabel, kickoffLabel, timeLabel } from '../lib/format';
+import { config, league, t } from '../lib/i18n';
 import { go } from '../lib/router';
 import { detailLabel } from '../lib/labels';
 import { useScrollMemory } from '../lib/scrollMemory';
@@ -83,7 +83,7 @@ export function Matches({
         />
       </div>
 
-      <main className="stack">
+      <main className={league.calendar === 'days' ? 'stack stack-tight' : 'stack'}>
         <BonusBanner playoffs={playoffs} />
         {!counted && (
           <div className="card card-pad small muted">
@@ -96,6 +96,27 @@ export function Matches({
           const showDay = day !== lastDay;
           lastDay = day;
           const { status, statusText } = cardStatus(g);
+          // Leagues played every night (NBA, NHL): 40 to 50 games a week, one line each.
+          if (league.calendar === 'days')
+            return (
+              <Fragment key={g.id}>
+                {showDay && <h2 className="section-title">{day}</h2>}
+                <MiniMatchCard
+                  away={toTeam(g.away, theme)}
+                  home={toTeam(g.home, theme)}
+                  kickoff={timeLabel(g.kickoff)}
+                  status={status}
+                  statusText={g.status === 'live' || g.status === 'final' ? (g.detail ?? undefined) : statusText}
+                  myPick={g.myPick}
+                  score={g.score}
+                  awayPickers={g.pickers.away}
+                  homePickers={g.pickers.home}
+                  onPick={g.locked ? undefined : (side) => pick(g, side)}
+                  href={`#/match/${g.id}`}
+                  linkLabel={detailLabel(g.status, counted)}
+                />
+              </Fragment>
+            );
           return (
             <Fragment key={g.id}>
               {showDay && <h2 className="section-title">{day}</h2>}

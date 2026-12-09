@@ -92,6 +92,13 @@ a {
   flex-direction: column;
   gap: var(--space-3);
 }
+/* Mini match cards (leagues played every night): closer together, day titles keep their air. */
+.stack-tight {
+  gap: var(--space-2);
+}
+.stack-tight .section-title {
+  margin-top: var(--space-2);
+}
 .card {
   background: var(--surface-100);
   border: 1px solid var(--line);

@@ -244,6 +244,8 @@ export interface ConfigDto {
   lang: string;
   /** League of the instance (rules in shared/leagues.ts). */
   league: LeagueId;
+  /** Leagues played every night: headline games offered each week, null = every game. */
+  headlineGames: number | null;
   points: { regular: number; playoffs: number };
 }
 

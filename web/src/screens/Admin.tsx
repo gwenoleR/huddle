@@ -6,7 +6,7 @@ import { api, type AdminPlayerDto, type ApiError, type BonusSettingsDto, type Hi
 import { useWeeks } from '../lib/data';
 import { espnLine } from '../lib/labels';
 import { dayTimeLabel, kickoffLabel } from '../lib/format';
-import { league, t } from '../lib/i18n';
+import { config, league, t } from '../lib/i18n';
 import { keys } from '../lib/queries';
 import { BackLink } from './shared';
 
@@ -28,7 +28,7 @@ export function Admin({ me, notify }: { me: Me; notify: (m: string) => void }) {
                 </div>
               </Section>
             )}
-            {league.calendar === 'days' && (
+            {league.calendar === 'days' && config.headlineGames && (
               <Section title={t.admin.seasonSection}>
                 <SelectionAdmin notify={notify} />
               </Section>

@@ -9,7 +9,7 @@ export { BottomNav } from './BottomNav';
 export { Button } from './Button';
 export { Icon } from './Icon';
 export { LeaderboardRow } from './LeaderboardRow';
-export { MatchCard, PickSplit } from './MatchCard';
+export { MatchCard, MiniMatchCard, PickSplit } from './MatchCard';
 export { StatusPill } from './StatusPill';
 export { TeamBadge } from './TeamBadge';
 export type { MatchStatus, Side, Team } from './types';

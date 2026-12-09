@@ -79,11 +79,14 @@ export const APP_SHORT_NAME = process.env.APP_SHORT_NAME?.trim() || t.common.app
 export const POINTS_REGULAR = points(process.env.POINTS_REGULAR, 1);
 export const POINTS_PLAYOFFS = points(process.env.POINTS_PLAYOFFS, 2);
 
-/** Leagues played every night (NBA, NHL): headline games offered each week (10 by default, 1 to 30). */
-export const GAMES_PER_WEEK = (() => {
+/**
+ * Leagues played every night (NBA, NHL): every game of the week by default (null), or only that many
+ * headline games (GAMES_PER_WEEK, 1 to 30), chosen a week ahead. Read on each call.
+ */
+export function gamesPerWeek(): number | null {
   const n = Number(process.env.GAMES_PER_WEEK);
-  return Number.isInteger(n) && n >= 1 && n <= 30 ? n : 10;
-})();
+  return Number.isInteger(n) && n >= 1 && n <= 30 ? n : null;
+}
 
 function points(raw: string | undefined, fallback: number): number {
   const n = Number(raw);

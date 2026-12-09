@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { SyncStatusDto } from '../shared/api';
-import { DATA_DIR, GAMES_PER_WEEK, currentSeason, t } from './config';
+import { DATA_DIR, currentSeason, gamesPerWeek, t } from './config';
 
 export type SyncStatus = Omit<SyncStatusDto, 'espn'>;
 import { db, getMeta, setMeta, transaction } from './db';
@@ -111,14 +111,16 @@ export async function syncDays(months: string[], { select, now = Date.now() }: {
     if (week >= 1) byWeek.set(week, [...(byWeek.get(week) ?? []), { ...g, week }]);
   }
 
+  const perWeek = gamesPerWeek();
   for (const [week, list] of byWeek) {
+    if (!perWeek) break; // every game: no selection
     const key = `selection:${season}:${week}`;
     if (!select || getMeta(key) || weekStart(week, firstDay) - now > 7 * DAY) continue; // chosen once, about a week ahead
     const open = list.filter((g) => g.status === 'scheduled' && g.kickoff > now);
     if (!open.length) continue;
     const ids = selectGames(
       open.map((g) => ({ ...g, awayPct: winPct(g.awayRecord), homePct: winPct(g.homeRecord), nationalTv: !!g.nationalTv })),
-      GAMES_PER_WEEK
+      perWeek
     );
     setMeta(key, JSON.stringify(ids));
     console.log(`[sync] week ${week}: ${ids.length} headline games chosen among ${open.length}`);
@@ -128,7 +130,7 @@ export async function syncDays(months: string[], { select, now = Date.now() }: {
   const selected = new Set(
     (db.prepare("SELECT value FROM meta WHERE key LIKE ?").all(`selection:${season}:%`) as { value: string }[]).flatMap((r) => JSON.parse(r.value) as string[])
   );
-  const chosen = [...byWeek.values()].flat().filter((g) => selected.has(g.id));
+  const chosen = [...byWeek.values()].flat().filter((g) => !perWeek || selected.has(g.id));
   const stmt = upsertGame();
   transaction(() => {
     for (const g of chosen)

@@ -132,3 +132,92 @@ export function MatchCard({
     </article>
   );
 }
+
+/**
+ * One-line match card, for leagues with many games a week (NBA, NHL): the two teams to tap, the
+ * score or kickoff time in between, a link to the match page, and a thin bar of the group's picks.
+ * About 60 px tall, so a whole night fits on screen.
+ */
+export function MiniMatchCard({
+  away,
+  home,
+  kickoff,
+  status = 'open',
+  statusText,
+  myPick,
+  score,
+  awayPickers = [],
+  homePickers = [],
+  onPick,
+  href,
+  linkLabel
+}: {
+  away: Team;
+  home: Team;
+  /** Kickoff time (« 01:30 »): the day is the section's. */
+  kickoff: string;
+  status?: MatchStatus;
+  statusText?: string;
+  myPick?: Side | null;
+  score?: { away: number; home: number } | null;
+  awayPickers?: string[];
+  homePickers?: string[];
+  onPick?: (side: Side) => void;
+  /** Match page. */
+  href: string;
+  linkLabel: string;
+}) {
+  const canPick = status === 'open' && !!onPick;
+  const winner = score && status === 'final' ? (score.away > score.home ? 'away' : score.home > score.away ? 'home' : null) : null;
+  const verdict = status === 'final' && myPick ? (winner === myPick ? 'win' : 'loss') : null;
+  const tot = awayPickers.length + homePickers.length;
+  const pa = tot ? Math.round((awayPickers.length * 100) / tot) : 50;
+
+  const side = (key: Side, team: Team) => {
+    const picked = myPick === key;
+    return (
+      <button
+        type="button"
+        className={cx('pr-mini-side', `pr-mini-${key}`, picked && 'pr-side-picked', winner && winner !== key && 'pr-side-lost', canPick && 'pr-side-live')}
+        disabled={!canPick}
+        aria-pressed={picked}
+        aria-label={t.ds.sideLabel(team.name, picked)}
+        onClick={canPick ? () => onPick!(key) : undefined}
+      >
+        <TeamBadge team={team} size="sm" />
+        <span className="pr-mini-abbr">{team.abbr}</span>
+      </button>
+    );
+  };
+
+  return (
+    <article className={cx('pr-mini', verdict && `pr-match-${verdict}`, status === 'live' && 'pr-mini-on')}>
+      {side('away', away)}
+      <div className="pr-mini-mid">
+        {score ? (
+          <span className="pr-mini-score">
+            {score.away}
+            <span className="pr-score-sep">–</span>
+            {score.home}
+          </span>
+        ) : (
+          <span className="pr-mini-time">{kickoff}</span>
+        )}
+        {statusText && status !== 'open' && <span className="pr-mini-status">{statusText}</span>}
+      </div>
+      {side('home', home)}
+      <a className="pr-mini-go" href={href} aria-label={linkLabel}>
+        ›
+      </a>
+      {/* Always there (grey while nobody has picked): the card keeps its height when the first pick comes. */}
+      <div
+        className={cx('pr-mini-bar', !tot && 'pr-mini-bar-empty')}
+        role="img"
+        aria-label={tot ? t.ds.splitLabel(awayPickers.length, away.name, homePickers.length, home.name) : t.ds.nobodyPicked}
+      >
+        <span className="pr-split-a" style={{ width: `${pa}%` }} />
+        <span className="pr-split-b" style={{ width: `${100 - pa}%` }} />
+      </div>
+    </article>
+  );
+}

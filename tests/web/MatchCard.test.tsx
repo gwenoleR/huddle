@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MatchCard, initials, type Side, type Team } from '../../web/src/ds';
+import { MatchCard, MiniMatchCard, initials, type Side, type Team } from '../../web/src/ds';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -104,5 +104,41 @@ describe('avatar initials', () => {
     expect(initials('Gwen')).toBe('GW');
     expect(initials('jean pierre')).toBe('JP');
     expect(initials('')).toBe('?');
+  });
+});
+
+describe('MiniMatchCard: one line per game (NBA, NHL)', () => {
+  const mini = (props: Partial<Parameters<typeof MiniMatchCard>[0]> = {}) =>
+    act(() => root.render(<MiniMatchCard away={BUF} home={KC} kickoff="01:30" href="#/match/g1" linkLabel="Voir le match" {...props} />));
+  const miniSide = (name: string) => [...el.querySelectorAll<HTMLButtonElement>('button.pr-mini-side')].find((b) => b.getAttribute('aria-label')?.startsWith(name))!;
+
+  it('kickoff time before the game, a tap picks a team, the chevron opens the match', () => {
+    const onPick = vi.fn<(s: Side) => void>();
+    mini({ onPick });
+    expect(el.querySelector('.pr-mini-time')!.textContent).toBe('01:30');
+    act(() => miniSide('Chiefs').click());
+    expect(onPick).toHaveBeenCalledWith('home');
+    const link = el.querySelector<HTMLAnchorElement>('a.pr-mini-go')!;
+    expect([link.getAttribute('href'), link.getAttribute('aria-label')]).toEqual(['#/match/g1', 'Voir le match']);
+  });
+
+  it('my pick is marked; the bar is there but grey while nobody has picked (same height)', () => {
+    mini({ onPick: () => {}, myPick: 'away' });
+    expect(miniSide('Bills').getAttribute('aria-pressed')).toBe('true');
+    expect(miniSide('Bills').className).toContain('pr-side-picked');
+    expect(el.querySelector('.pr-mini-bar')!.className).toContain('pr-mini-bar-empty');
+    expect(el.querySelector<HTMLElement>('.pr-mini-bar .pr-split-a')!.style.width).toBe('50%');
+    mini({ onPick: () => {}, myPick: 'away', awayPickers: ['Bea', 'Max', 'Bud'], homePickers: ['Gwen'] });
+    expect(el.querySelector<HTMLElement>('.pr-mini-bar .pr-split-a')!.style.width).toBe('75%');
+  });
+
+  it('locked or over: no picking; the score and status line replace the time; the loser fades; my verdict colors the card', () => {
+    const onPick = vi.fn();
+    mini({ status: 'final', statusText: 'Terminé', score: { away: 101, home: 99 }, myPick: 'home', onPick });
+    expect(miniSide('Bills').disabled).toBe(true);
+    expect(el.querySelector('.pr-mini-score')!.textContent).toBe('101–99');
+    expect(el.querySelector('.pr-mini-status')!.textContent).toBe('Terminé');
+    expect(miniSide('Chiefs').className).toContain('pr-side-lost');
+    expect(el.querySelector('.pr-mini')!.className).toContain('pr-match-loss');
   });
 });
