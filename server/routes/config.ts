@@ -1,12 +1,14 @@
 /** The instance's public settings: name, language, scoring. And the installable app's manifest, which depends on them. */
 import type { FastifyInstance } from 'fastify';
 import type { ConfigDto } from '../../shared/api';
+import { LEAGUE_ID } from '../league';
 import { APP_LANG, APP_NAME, APP_SHORT_NAME, POINTS_PLAYOFFS, POINTS_REGULAR, t } from '../config';
 
 export const publicConfig = (): ConfigDto => ({
   appName: APP_NAME,
   appShortName: APP_SHORT_NAME,
   lang: APP_LANG,
+  league: LEAGUE_ID,
   points: { regular: POINTS_REGULAR, playoffs: POINTS_PLAYOFFS }
 });
 

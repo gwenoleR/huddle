@@ -4,6 +4,7 @@
  * instead of showing "undefined" to the players.
  * Types only (no code): nothing from this file ends up in the bundles.
  */
+import type { LeagueId } from './leagues';
 
 /** A team's result in a game: win, loss, tie. */
 export type GameResult = 'W' | 'L' | 'T';
@@ -236,6 +237,8 @@ export interface ConfigDto {
   appShortName: string;
   /** Language of the texts (dictionaries in shared/i18n). */
   lang: string;
+  /** League of the instance (rules in shared/leagues.ts). */
+  league: LeagueId;
   points: { regular: number; playoffs: number };
 }
 

@@ -1,4 +1,6 @@
 /** Weeks, games, picks, preview and live. */
+import { isPlayoffWeek } from '../../shared/leagues';
+import { league } from '../league';
 import type { FastifyInstance } from 'fastify';
 import type { GameDetailDto, LiveDto, OkDto, PreviewDto, Replies, WeekDto, WeeksDto } from '../../shared/api';
 import { currentSeason, t, weekLabel } from '../config';
@@ -96,7 +98,7 @@ export async function gamesRoutes(app: FastifyInstance) {
     const final = row.status === 'final';
     const settled = final && row.kickoff < Date.now() - 24 * HOUR;
     try {
-      return await cached(`live:${row.id}:${row.status}`, () => fetchLive(row.id, row.week >= 19), {
+      return await cached(`live:${row.id}:${row.status}`, () => fetchLive(row.id, isPlayoffWeek(league, row.week)), {
         ttl: settled ? FOREVER : final ? HOUR : 25_000,
         swr: final ? 24 * HOUR : MIN
       });

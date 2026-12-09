@@ -1,0 +1,53 @@
+/**
+ * The league this instance runs for (LEAGUE, « nfl » by default), and how ESPN names it.
+ * The league rules shared with the app are in shared/leagues.ts.
+ */
+import { LEAGUES, isLeagueId, type League, type LeagueId } from '../shared/leagues';
+
+export interface EspnLeague {
+  /** Sport and league in ESPN's URLs (« football/nfl »). */
+  path: string;
+  /** Folder of the team logos on ESPN's CDN. */
+  logos: string;
+  /** ESPN's season parameter for one of our seasons (named after the year they start). */
+  season: (season: number) => number;
+  /** ESPN scoreboard query for one of our weeks. */
+  weekQuery: (season: number, week: number) => string;
+}
+
+/** ESPN: regular season = type 2, weeks 1–18; playoffs = type 3, weeks 1, 2, 3 and 5 (4 is the Pro Bowl). */
+const NFL_POSTSEASON: Record<number, number> = { 1: 19, 2: 20, 3: 21, 5: 22 };
+
+export function nflToAppWeek(seasonType: number, week: number): number | null {
+  if (seasonType === 2 && week >= 1 && week <= 18) return week;
+  if (seasonType === 3) return NFL_POSTSEASON[week] ?? null;
+  return null;
+}
+
+export function nflFromAppWeek(week: number): { seasonType: number; week: number } {
+  if (week <= 18) return { seasonType: 2, week };
+  const espnWeek = Number(Object.entries(NFL_POSTSEASON).find(([, v]) => v === week)?.[0]);
+  return { seasonType: 3, week: espnWeek };
+}
+
+const ESPN: Record<LeagueId, EspnLeague> = {
+  nfl: {
+    path: 'football/nfl',
+    logos: 'nfl',
+    season: (s) => s,
+    weekQuery: (season, week) => {
+      const e = nflFromAppWeek(week);
+      return `seasontype=${e.seasonType}&week=${e.week}&dates=${season}`;
+    }
+  }
+};
+
+export function pickLeague(raw: string | undefined): LeagueId {
+  const id = (raw ?? '').trim().toLowerCase() || 'nfl';
+  if (!isLeagueId(id)) throw new Error(`Unknown LEAGUE "${raw}". Supported: ${Object.keys(LEAGUES).join(', ')}.`);
+  return id;
+}
+
+export const LEAGUE_ID: LeagueId = pickLeague(process.env.LEAGUE);
+export const league: League = LEAGUES[LEAGUE_ID];
+export const espnLeague: EspnLeague = ESPN[LEAGUE_ID];

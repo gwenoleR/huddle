@@ -1,4 +1,5 @@
 /** Group leaderboard, weekly recap, profile and season recap. */
+import { league } from '../league';
 import type { FastifyInstance } from 'fastify';
 import type { LeaderboardDto, ProfileDto, RecapDto, Replies, SeasonDto } from '../../shared/api';
 import { currentSeason, t } from '../config';
@@ -62,7 +63,7 @@ export async function leaderboardRoutes(app: FastifyInstance) {
   app.get<{ Querystring: { season?: string }; Reply: Replies<SeasonDto> }>('/api/season', { preHandler: requireAuth }, async (req, reply) => {
     const season = seasonParam(req.query.season);
     if (season === null) return reply.code(404).send({ error: t.api.unknownSeason });
-    const sb = db.prepare('SELECT status FROM games WHERE season = ? AND week = 22').get(season) as { status: string } | undefined;
+    const sb = db.prepare('SELECT status FROM games WHERE season = ? AND week = ?').get(season, league.finalWeek) as { status: string } | undefined;
     const games = db
       .prepare("SELECT COUNT(*) AS n FROM games WHERE season = ? AND week >= ? AND status = 'final'")
       .get(season, startWeek(season)) as { n: number };

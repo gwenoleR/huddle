@@ -4,7 +4,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { espnStats, fetchLive, fetchPreview, fetchStandings, fetchTeams, fetchWeek, fromAppWeek, resetEspnStats, toAppWeek } from '../../server/espn';
+import { espnStats, fetchLive, fetchPreview, fetchStandings, fetchTeams, fetchWeek, resetEspnStats } from '../../server/espn';
+import { nflFromAppWeek as fromAppWeek, nflToAppWeek as toAppWeek } from '../../server/league';
 
 const fixture = (name: string) => JSON.parse(readFileSync(`tests/fixtures/espn/${name}.json`, 'utf8'));
 const clone = <T>(x: T): T => structuredClone(x);

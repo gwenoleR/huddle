@@ -3,7 +3,8 @@ import { MatchCard, WeekPicker } from '../ds';
 import type { Me } from '../lib/api';
 import { useBonus, usePick, useWeek, useWeeks } from '../lib/data';
 import { dayLabel, kickoffLabel } from '../lib/format';
-import { config, t } from '../lib/i18n';
+import { config, league, t } from '../lib/i18n';
+import { isPlayoffWeek } from '../../../shared/leagues';
 import { go } from '../lib/router';
 import { detailLabel } from '../lib/labels';
 import { useScrollMemory } from '../lib/scrollMemory';
@@ -49,7 +50,7 @@ export function Matches({
   const todo = open.filter((g) => !g.myPick);
   const done = data.games.filter((g) => g.myPick).length;
   const nextKick = todo.length ? Math.min(...todo.map((g) => g.kickoff)) : null;
-  const playoffs = data.week >= 19;
+  const playoffs = isPlayoffWeek(league, data.week);
 
   let lastDay = '';
 

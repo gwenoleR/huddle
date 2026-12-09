@@ -8,6 +8,7 @@
  * `t` and `config` are live bindings: `import { t } from '../lib/i18n'` then `t.leaderboard.title`.
  */
 import { messages, type Messages } from '../../../shared/i18n';
+import { LEAGUES, isLeagueId, type League } from '../../../shared/leagues';
 import type { ConfigDto } from './api';
 
 const KEY = 'prono-config';
@@ -17,15 +18,20 @@ export const DEFAULT_CONFIG: ConfigDto = {
   appName: fr.common.appName,
   appShortName: fr.common.appShortName,
   lang: 'fr',
+  league: 'nfl',
   points: { regular: 1, playoffs: 2 }
 };
 
 export let config: ConfigDto = DEFAULT_CONFIG;
 export let t: Messages = fr;
+/** Rules of the instance's league (calendar, playoff weeks, game clock). */
+export let league: League = LEAGUES.nfl;
 
 export function applyConfig(c: ConfigDto) {
   config = c;
   t = messages(c.lang);
+  // A config stored by an older version has no league: those only ran the NFL.
+  league = LEAGUES[isLeagueId(c.league) ? c.league : 'nfl'];
   if (typeof document !== 'undefined') {
     document.title = c.appName;
     document.documentElement.lang = t.common.htmlLang;

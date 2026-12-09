@@ -1,6 +1,7 @@
 import type { AwardDto, LeaderboardDto, LiveRow, ProfileDto, RecapDto, StandingRow } from '../shared/api';
 import { POINTS_PLAYOFFS, POINTS_REGULAR, currentSeason, t, weekLabel } from './config';
 import { db, startWeek } from './db';
+import { league } from './league';
 import { bonusPicks, bonusPointsByPlayer, bonusResult, bonusSettings, tiebreakDistances } from './bonus';
 
 export type { LiveRow, StandingRow };
@@ -9,8 +10,8 @@ export type Award = AwardDto;
 export type LiveProjection = NonNullable<LeaderboardDto['live']>;
 export type Recap = RecapDto;
 
-/** Scoring: POINTS_REGULAR per correct pick in the regular season (1), POINTS_PLAYOFFS in the playoffs, weeks 19 to 22 (2). */
-export const FIRST_PLAYOFF_WEEK = 19;
+/** Scoring: POINTS_REGULAR per correct pick in the regular season (1), POINTS_PLAYOFFS in the playoffs (2). */
+export const FIRST_PLAYOFF_WEEK = league.firstPlayoffWeek;
 export const REGULAR_POINTS = POINTS_REGULAR;
 export const PLAYOFF_POINTS = POINTS_PLAYOFFS;
 export const pointsFor = (week: number) => (week >= FIRST_PLAYOFF_WEEK ? PLAYOFF_POINTS : REGULAR_POINTS);

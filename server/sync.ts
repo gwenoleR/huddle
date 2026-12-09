@@ -5,7 +5,9 @@ import { DATA_DIR, currentSeason, t } from './config';
 
 export type SyncStatus = Omit<SyncStatusDto, 'espn'>;
 import { db, getMeta, setMeta, transaction } from './db';
-import { APP_WEEKS, fetchTeams, fetchWeek, logoUrl, type EspnGame } from './espn';
+import { seasonWeeks } from '../shared/leagues';
+import { league } from './league';
+import { fetchTeams, fetchWeek, logoUrl, type EspnGame } from './espn';
 
 const LOGO_DIR = path.join(DATA_DIR, 'logos');
 export { LOGO_DIR };
@@ -66,7 +68,7 @@ export async function syncWeek(week: number) {
 export async function syncSeason() {
   let total = 0;
   const errors: string[] = [];
-  for (const w of APP_WEEKS) {
+  for (const w of seasonWeeks(league)) {
     try {
       total += await syncWeek(w);
     } catch (e) {
@@ -87,7 +89,7 @@ function hotWeeks(now: number): number[] {
       `SELECT DISTINCT week FROM games WHERE season = ? AND status IN ('scheduled', 'live')
        AND kickoff <= ? AND kickoff >= ?`
     )
-    .all(currentSeason(), now + 10 * 60_000, now - 8 * HOUR) as { week: number }[];
+    .all(currentSeason(), now + 10 * 60_000, now - league.maxGameLength) as { week: number }[];
   return rows.map((r) => r.week);
 }
 

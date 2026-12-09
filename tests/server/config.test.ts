@@ -23,10 +23,10 @@ const app = Fastify();
 await app.register(routes);
 
 describe('instance settings', () => {
-  it('/api/config: name, language and scoring, without login', async () => {
+  it('/api/config: name, language, league and scoring, without login', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/config' });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ appName: 'Les Gros Pronos', appShortName: 'Gros', lang: 'fr', points: { regular: 2, playoffs: 5 } });
+    expect(res.json()).toEqual({ appName: 'Les Gros Pronos', appShortName: 'Gros', lang: 'fr', league: 'nfl', points: { regular: 2, playoffs: 5 } });
   });
 
   it('the installable app manifest carries the instance name', async () => {
@@ -57,5 +57,14 @@ describe('invalid values: defaults are used', () => {
     const config = await import('../../server/config');
     expect([config.POINTS_REGULAR, config.POINTS_PLAYOFFS]).toEqual([1, 2]);
     expect(config.APP_NAME).toBe('Huddle');
+  });
+});
+
+describe('LEAGUE', () => {
+  it('NFL by default, case and spaces ignored; an unknown league stops the start', async () => {
+    const { pickLeague } = await import('../../server/league');
+    expect(pickLeague(undefined)).toBe('nfl');
+    expect(pickLeague(' NFL ')).toBe('nfl');
+    expect(() => pickLeague('mlb')).toThrow('Unknown LEAGUE "mlb"');
   });
 });

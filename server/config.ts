@@ -1,4 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { seasonAt as leagueSeasonAt } from '../shared/leagues';
+import { league } from './league';
 import { DEFAULT_LANG, isLang, messages } from '../shared/i18n';
 import path from 'node:path';
 
@@ -46,14 +48,9 @@ export interface Seed {
 const seedPath = process.env.SEED_FILE;
 export const seed: Seed | null = seedPath && existsSync(seedPath) ? JSON.parse(readFileSync(seedPath, 'utf8')) : null;
 
-/**
- * Season shown at a given date. An NFL season runs from September to the Super Bowl in February; it stays
- * shown until the end of May (final standings, recap), then the next one takes over on June 1st,
- * once ESPN has published its schedule: week 1 can already be predicted by then.
- */
+/** Season shown at a given date: for the NFL, the next one takes over on June 1st (see shared/leagues.ts). */
 export function seasonAt(t: number): number {
-  const d = new Date(t);
-  return d.getUTCMonth() < 5 ? d.getUTCFullYear() - 1 : d.getUTCFullYear();
+  return leagueSeasonAt(league, t);
 }
 
 /** Current season, recomputed on every call (the server keeps running from one season to the next). SEASON pins it. */
@@ -78,7 +75,7 @@ export const t = messages(APP_LANG);
 export const APP_NAME = process.env.APP_NAME?.trim() || t.common.appName;
 export const APP_SHORT_NAME = process.env.APP_SHORT_NAME?.trim() || t.common.appShortName;
 
-/** Scoring: points for a correct pick in the regular season and in the playoffs (Wild Card to Super Bowl). */
+/** Scoring: points for a correct pick in the regular season and in the playoffs. */
 export const POINTS_REGULAR = points(process.env.POINTS_REGULAR, 1);
 export const POINTS_PLAYOFFS = points(process.env.POINTS_PLAYOFFS, 2);
 

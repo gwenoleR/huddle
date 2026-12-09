@@ -3,6 +3,7 @@
  * the NFC champion and the Super Bowl winner, plus the Super Bowl total points as a tiebreaker.
  * Scoring and activation are set by the admin (meta table); picks stay secret until kickoff.
  */
+import { league } from './league';
 import type { BonusPhase, BonusReveal, BonusSettingsDto } from '../shared/api';
 import { currentSeason } from './config';
 import { db, getMeta, setMeta } from './db';
@@ -51,9 +52,9 @@ export function bonusResult(season = currentSeason()): BonusResult {
   return raw ? (JSON.parse(raw) as BonusResult) : { afc: null, nfc: null, sb: null, sbTotal: null };
 }
 
-/** Kickoff of the first Wild Card game (= picks close). */
+/** Kickoff of the first playoff game (= picks close). */
 export function bonusLockAt(season = currentSeason()): number | null {
-  const r = db.prepare('SELECT MIN(kickoff) AS k FROM games WHERE season = ? AND week = 19').get(season) as { k: number | null };
+  const r = db.prepare('SELECT MIN(kickoff) AS k FROM games WHERE season = ? AND week = ?').get(season, league.firstPlayoffWeek) as { k: number | null };
   return r.k;
 }
 
@@ -66,7 +67,7 @@ export function bonusPhase(now = Date.now(), season = currentSeason()): BonusPha
 
 /** Super Bowl kickoff, if already scheduled. */
 export function superBowlKickoff(season = currentSeason()): number | null {
-  const r = db.prepare('SELECT MIN(kickoff) AS k FROM games WHERE season = ? AND week = 22').get(season) as { k: number | null };
+  const r = db.prepare('SELECT MIN(kickoff) AS k FROM games WHERE season = ? AND week = ?').get(season, league.finalWeek) as { k: number | null };
   return r.k;
 }
 
@@ -135,11 +136,11 @@ export async function bonusTick() {
   if (!bonusSettings().enabled) return;
 
   if (!bonusField()) {
-    const w18 = db
-      .prepare("SELECT COUNT(*) AS n, SUM(status = 'final') AS f FROM games WHERE season = ? AND week = 18")
-      .get(season) as { n: number; f: number | null };
-    const wc = db.prepare('SELECT COUNT(*) AS n FROM games WHERE season = ? AND week = 19').get(season) as { n: number };
-    if (!w18.n || w18.f !== w18.n || !wc.n) return;
+    const last = db
+      .prepare("SELECT COUNT(*) AS n, SUM(status = 'final') AS f FROM games WHERE season = ? AND week = ?")
+      .get(season, league.lastRegularWeek) as { n: number; f: number | null };
+    const wc = db.prepare('SELECT COUNT(*) AS n FROM games WHERE season = ? AND week = ?').get(season, league.firstPlayoffWeek) as { n: number };
+    if (!last.n || last.f !== last.n || !wc.n) return;
     const s = await fetchStandings(season);
     const confTeams = (abbr: string) =>
       (s.conferences.find((c) => c.abbr === abbr)?.divisions ?? [])
@@ -162,21 +163,21 @@ export async function bonusTick() {
 
   const result: BonusResult = { afc: null, nfc: null, sb: null, sbTotal: null };
   const finals = db
-    .prepare("SELECT week, winner, away_id, home_id, away_score, home_score FROM games WHERE season = ? AND week IN (21, 22) AND status = 'final'")
-    .all(season) as { week: number; winner: string | null; away_id: string; home_id: string; away_score: number; home_score: number }[];
+    .prepare("SELECT week, winner, away_id, home_id, away_score, home_score FROM games WHERE season = ? AND week IN (?, ?) AND status = 'final'")
+    .all(season, league.semiFinalWeek, league.finalWeek) as { week: number; winner: string | null; away_id: string; home_id: string; away_score: number; home_score: number }[];
   for (const g of finals) {
     const w = winnerId(g);
-    if (g.week === 21 && w) {
+    if (g.week === league.semiFinalWeek && w) {
       if (afcIds.has(w)) result.afc = w;
       if (nfcIds.has(w)) result.nfc = w;
     }
-    if (g.week === 22) {
+    if (g.week === league.finalWeek) {
       result.sb = w;
       result.sbTotal = g.away_score + g.home_score;
     }
   }
   // Both Super Bowl finalists are also the conference champions (in case the conference final is missing).
-  const sbGame = db.prepare('SELECT away_id, home_id FROM games WHERE season = ? AND week = 22').get(season) as
+  const sbGame = db.prepare('SELECT away_id, home_id FROM games WHERE season = ? AND week = ?').get(season, league.finalWeek) as
     | { away_id: string; home_id: string }
     | undefined;
   if (sbGame) {

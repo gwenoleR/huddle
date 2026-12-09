@@ -1,7 +1,8 @@
 import { type GameDto, type LiveDto } from '../lib/api';
 import { TeamLink } from './shared';
 import { useLive } from '../lib/data';
-import { t } from '../lib/i18n';
+import { league, t } from '../lib/i18n';
+import { isPlayoffWeek, periodEnds } from '../../../shared/leagues';
 
 /** During and after the game: current situation, win probability chart and scoring plays. */
 export function MatchLive({ game }: { game: GameDto }) {
@@ -61,7 +62,7 @@ export function MatchLive({ game }: { game: GameDto }) {
               </span>
             </div>
           )}
-          <WinChart data={d} awayAbbr={game.away.abbr} homeAbbr={game.home.abbr} />
+          <WinChart data={d} awayAbbr={game.away.abbr} homeAbbr={game.home.abbr} playoffs={isPlayoffWeek(league, game.week)} />
         </section>
       )}
 
@@ -152,7 +153,7 @@ export function MatchLive({ game }: { game: GameDto }) {
 }
 
 /** Away team win probability chart: above the middle it leads, below it's the home team. */
-function WinChart({ data, awayAbbr, homeAbbr }: { data: LiveDto; awayAbbr: string; homeAbbr: string }) {
+function WinChart({ data, awayAbbr, homeAbbr, playoffs }: { data: LiveDto; awayAbbr: string; homeAbbr: string; playoffs: boolean }) {
   const W = 340;
   const H = 140;
   const x = (sec: number) => (sec / data.length) * W;
@@ -160,8 +161,8 @@ function WinChart({ data, awayAbbr, homeAbbr }: { data: LiveDto; awayAbbr: strin
   const pts = data.winProb.map((p) => `${x(p.t).toFixed(1)},${y(p.away).toFixed(1)}`);
   const last = data.winProb.at(-1)!;
   const area = `M0,${H / 2} L${pts.join(' L')} L${x(last.t).toFixed(1)},${H / 2} Z`;
-  const quarters = [900, 1800, 2700, ...(data.length > 3600 ? [3600] : [])];
-  const labels = [1, 2, 3, 4, ...(data.length > 3600 ? [5] : [])].map(t.match.period);
+  const quarters = periodEnds(league, data.length, playoffs);
+  const labels = [...quarters, data.length].map((_, i) => t.match.period(i + 1));
   const bounds = [0, ...quarters, data.length];
 
   return (
