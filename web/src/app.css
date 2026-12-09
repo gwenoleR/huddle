@@ -315,6 +315,12 @@ a {
   font: inherit;
   font-size: 16px;
 }
+.selection-row:not(.chosen) {
+  opacity: 0.7;
+}
+.selection-row.chosen {
+  box-shadow: inset 3px 0 0 var(--brand);
+}
 .admin-player {
   display: flex;
   align-items: center;

@@ -1,14 +1,63 @@
 /** Administration: players, PINs, history and ESPN sync. */
 import type { FastifyInstance } from 'fastify';
-import type { AdminPlayerDto, HistoryImportDto, OkDto, Replies, SyncStatusDto } from '../../shared/api';
+import type { AdminPlayerDto, HistoryImportDto, OkDto, Replies, SelectionDto, SyncStatusDto } from '../../shared/api';
 import { db, setStartPoints } from '../db';
-import { currentSeason, t } from '../config';
+import { currentSeason, t, weekLabel } from '../config';
+import { league } from '../league';
+import { teamDto, teamsById } from './dto';
 import { espnStats } from '../espn';
 import { importHistory, parseHistory } from '../history';
-import { forceSync, syncStatus } from '../sync';
+import { changeSelection, forceSync, syncStatus, weekGames, weekSelection } from '../sync';
 import { requireAdmin } from './guards';
 
+async function selectionDto(week: number): Promise<SelectionDto> {
+  const chosen = new Set(weekSelection(week));
+  const teams = teamsById();
+  const now = Date.now();
+  const picks = db.prepare('SELECT COUNT(*) AS n FROM picks WHERE game_id = ?');
+  const games = (await weekGames(week, now))
+    .filter((g) => teams.has(g.awayId) && teams.has(g.homeId))
+    .sort((a, b) => a.kickoff - b.kickoff || a.id.localeCompare(b.id))
+    .map((g) => ({
+      id: g.id,
+      kickoff: g.kickoff,
+      away: teamDto(teams.get(g.awayId)!),
+      home: teamDto(teams.get(g.homeId)!),
+      chosen: chosen.has(g.id),
+      started: g.status !== 'scheduled' || g.kickoff <= now,
+      picks: (picks.get(g.id) as { n: number }).n
+    }));
+  return { week, label: weekLabel(week), games };
+}
+
 export async function adminRoutes(app: FastifyInstance) {
+  // Leagues played every night: a week's headline games, which the admin can change.
+  app.get<{ Params: { week: string }; Reply: Replies<SelectionDto> }>('/api/admin/selection/:week', { preHandler: requireAdmin }, async (req, reply) => {
+    if (league.calendar !== 'days') return reply.code(404).send({ error: t.api.notFound });
+    try {
+      return await selectionDto(Number(req.params.week));
+    } catch (e) {
+      req.log.warn({ err: e }, 'week games unavailable');
+      return reply.code(502).send({ error: t.api.selectionUnavailable });
+    }
+  });
+
+  app.put<{ Params: { week: string }; Body: { gameId?: string; chosen?: boolean }; Reply: Replies<SelectionDto> }>(
+    '/api/admin/selection/:week',
+    { preHandler: requireAdmin },
+    async (req, reply) => {
+      if (league.calendar !== 'days') return reply.code(404).send({ error: t.api.notFound });
+      const week = Number(req.params.week);
+      const { gameId, chosen } = req.body ?? {};
+      if (typeof gameId !== 'string' || typeof chosen !== 'boolean') return reply.code(400).send({ error: t.api.selectionUnknown });
+      const r = await changeSelection(week, gameId, chosen);
+      if (r === 'unknown') return reply.code(404).send({ error: t.api.selectionUnknown });
+      if (r === 'started') return reply.code(409).send({ error: t.api.selectionStarted });
+      if (r === 'picked') return reply.code(409).send({ error: t.api.selectionPicked });
+      return selectionDto(week);
+    }
+  );
+
   app.get<{ Reply: Replies<AdminPlayerDto[]> }>('/api/admin/players', { preHandler: requireAdmin }, async () =>
     // Starting points: those of the current season.
     (db

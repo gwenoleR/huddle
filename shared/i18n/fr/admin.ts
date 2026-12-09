@@ -6,6 +6,16 @@ export const admin = {
   title: 'Administration',
   adminsOnly: 'Réservé aux admins du groupe.',
   seasonSection: 'Saison',
+  /** Leagues played every night: the week's headline games. */
+  selectionTitle: 'Affiches de la semaine',
+  selectionHelp:
+    'Choisies automatiquement une semaine à l’avance. Tu peux en ajouter ou en retirer tant que le match n’a pas commencé, et en retirer une seulement si personne ne l’a pronostiquée.',
+  selectionCount: (n: number) => `${n} affiche${n > 1 ? 's' : ''} retenue${n > 1 ? 's' : ''}`,
+  selectionAdd: 'Ajouter',
+  selectionRemove: 'Retirer',
+  selectionPicks: (n: number) => `${n} prono${n > 1 ? 's' : ''}`,
+  selectionPrev: 'Semaine précédente',
+  selectionNext: 'Semaine suivante',
   dataSection: 'Données',
 
   /** ESPN calls status line; `pausedUntil` already formatted (« 19:40 »). */

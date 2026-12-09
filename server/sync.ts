@@ -9,6 +9,7 @@ import { seasonWeeks } from '../shared/leagues';
 import { espnLeague, league } from './league';
 import { fetchMonth, fetchTeams, fetchWeek, logoUrl, type EspnGame } from './espn';
 import { selectGames, usDay, weekOfDay, weekStart, winPct } from './selection';
+import { cached } from './espnCache';
 
 const LOGO_DIR = path.join(DATA_DIR, 'logos');
 export { LOGO_DIR };
@@ -245,4 +246,46 @@ export function syncTick(now = Date.now()) {
 /** Immediate full sync (admin button). */
 export function forceSync() {
   return exclusive(() => fullSync(Date.now()));
+}
+
+// ---------- Headline games: the admin's say ----------
+
+/** Every game of an app week at ESPN (calendar « days »), read from the months it spans (cached 10 min). */
+export async function weekGames(week: number, now = Date.now()): Promise<EspnGame[]> {
+  const firstDay = getMeta(`first_day:${currentSeason(now)}`);
+  if (!firstDay) return [];
+  const start = weekStart(week, firstDay);
+  const days = Array.from({ length: 7 }, (_, i) => usDay(start + i * DAY));
+  const months = [...new Set(days.map((d) => d.slice(0, 7).replace('-', '')))];
+  const games: EspnGame[] = [];
+  for (const m of months) games.push(...(await cached(`month:${m}`, () => fetchMonth(m), { ttl: 10 * 60_000 })));
+  return games.filter((g) => days.includes(usDay(g.kickoff))).map((g) => ({ ...g, week }));
+}
+
+export function weekSelection(week: number, season = currentSeason()): string[] {
+  return JSON.parse(getMeta(`selection:${season}:${week}`) ?? '[]');
+}
+
+export type SelectionChange = 'ok' | 'unknown' | 'started' | 'picked';
+
+/**
+ * Adds a game to the week's headline games, or takes one out. Only games not started; a game
+ * already picked by someone stays (its picks would be lost).
+ */
+export async function changeSelection(week: number, gameId: string, chosen: boolean, now = Date.now()): Promise<SelectionChange> {
+  const season = currentSeason(now);
+  const ids = weekSelection(week, season);
+  const game = (await weekGames(week, now)).find((g) => g.id === gameId);
+  if (!game) return 'unknown';
+  if (game.status !== 'scheduled' || game.kickoff <= now) return 'started';
+  if (chosen) {
+    if (!ids.includes(gameId)) ids.push(gameId);
+    upsertGame().run(game.id, season, week, game.kickoff, game.status, game.detail, game.period, game.playoff ? 1 : 0, game.awayId, game.homeId, null, null, null, now);
+  } else {
+    if (db.prepare('SELECT 1 FROM picks WHERE game_id = ?').get(gameId)) return 'picked';
+    if (ids.includes(gameId)) ids.splice(ids.indexOf(gameId), 1);
+    db.prepare('DELETE FROM games WHERE id = ?').run(gameId);
+  }
+  setMeta(`selection:${season}:${week}`, JSON.stringify(ids));
+  return 'ok';
 }

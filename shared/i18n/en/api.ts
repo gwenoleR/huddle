@@ -45,6 +45,12 @@ export const api = {
   bonusInvalidPoints: 'Points must be whole numbers between 0 and 50.',
   bonusUnknownReveal: 'Unknown reveal option.',
 
+  // Headline games (leagues played every night)
+  selectionUnavailable: "Can't read this week's games from ESPN right now.",
+  selectionUnknown: 'This game is not in this week.',
+  selectionStarted: 'This game has already started: it can no longer be changed.',
+  selectionPicked: 'Someone already picked this game: it stays.',
+
   // Notifications
   invalidSubscription: 'Invalid subscription.'
 } satisfies Messages['api'];

@@ -247,6 +247,13 @@ export interface ConfigDto {
   points: { regular: number; playoffs: number };
 }
 
+/** Admin, leagues played every night: a week's games at ESPN, and which are the headline games. */
+export interface SelectionDto {
+  week: number;
+  label: string;
+  games: { id: string; kickoff: number; away: TeamDto; home: TeamDto; chosen: boolean; started: boolean; picks: number }[];
+}
+
 export interface HealthDto {
   ok: true;
   version: string;

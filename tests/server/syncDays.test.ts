@@ -111,3 +111,34 @@ describe('league played every night', () => {
     expect(db.prepare('SELECT playoff FROM games WHERE id = ?').get(tonight.id)).toEqual({ playoff: 1 });
   });
 });
+
+describe("the admin's say on headline games", () => {
+  it('adds a game, takes one out; never a started game, nor one already picked', async () => {
+    const now = Date.parse('2026-10-19T12:00:00Z');
+    const [a, b, c] = [game('2026-10-20', 0, 1), game('2026-10-21', 2, 3), game('2026-10-22', 4, 5)];
+    const done = game('2026-10-19', 6, 7, { status: 'final', awayScore: 1, homeScore: 0, winner: 'away', kickoff: now - 3600_000 });
+    fetchMonth.mockResolvedValue([a, b, c, done]);
+    process.env.GAMES_PER_WEEK = '3';
+    await sync.syncDays(['202610'], { select: true, now });
+    db.prepare("DELETE FROM meta WHERE key = 'selection:2026:1'").run();
+    db.prepare('DELETE FROM games').run();
+    db.prepare("INSERT INTO meta (key, value) VALUES ('selection:2026:1', ?)").run(JSON.stringify([a.id]));
+    await sync.syncDays(['202610'], { select: false, now });
+    expect(stored().map((g) => g.id)).toEqual([a.id]);
+
+    expect((await sync.weekGames(1, now)).map((g) => g.id).sort()).toEqual([a.id, b.id, c.id, done.id].sort());
+    expect(await sync.changeSelection(1, c.id, true, now)).toBe('ok');
+    expect(stored().map((g) => g.id)).toEqual([a.id, c.id]);
+    expect(sync.weekSelection(1)).toEqual([a.id, c.id]);
+
+    expect(await sync.changeSelection(1, done.id, true, now)).toBe('started');
+    expect(await sync.changeSelection(1, 'nope', true, now)).toBe('unknown');
+
+    const { pick } = await import('./helpers');
+    pick('Gwen', a.id, 'away');
+    expect(await sync.changeSelection(1, a.id, false, now)).toBe('picked');
+    expect(await sync.changeSelection(1, c.id, false, now)).toBe('ok');
+    expect(stored().map((g) => g.id)).toEqual([a.id]);
+    expect(sync.weekSelection(1)).toEqual([a.id]);
+  });
+});

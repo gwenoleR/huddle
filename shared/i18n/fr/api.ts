@@ -44,6 +44,12 @@ export const api = {
   bonusInvalidPoints: 'Les points doivent être des nombres entiers entre 0 et 50.',
   bonusUnknownReveal: 'Révélation inconnue.',
 
+  // Headline games (leagues played every night)
+  selectionUnavailable: 'Impossible de lire les matchs de la semaine chez ESPN pour le moment.',
+  selectionUnknown: 'Ce match n’est pas dans cette semaine.',
+  selectionStarted: 'Ce match a déjà commencé : on ne peut plus le changer.',
+  selectionPicked: 'Quelqu’un a déjà pronostiqué ce match : on le garde.',
+
   // Notifications
   invalidSubscription: 'Abonnement invalide.'
 };

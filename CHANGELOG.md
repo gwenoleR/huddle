@@ -13,6 +13,8 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
   `GAMES_PER_WEEK` to change the number). Match screen with win probability, basketball stats and
   leaders; standings by conference and division. One reminder at 18:00 for the night's games. No
   end-of-season bonus in the NBA for now.
+- NBA admin: « Affiches de la semaine » lists each week's games; add one or take one out until it
+  starts (one already picked by someone stays).
 
 ## [1.2.0] - 2026-12-09
 

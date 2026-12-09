@@ -1,10 +1,11 @@
-/** Group administration: players, season (bonus) and data (ESPN, history). */
+/** Group administration: players, season (bonus or headline games) and data (ESPN, history). */
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Avatar, Button } from '../ds';
-import { api, type AdminPlayerDto, type ApiError, type BonusSettingsDto, type HistoryImportDto, type Me, type SyncStatusDto } from '../lib/api';
+import { api, type AdminPlayerDto, type ApiError, type BonusSettingsDto, type HistoryImportDto, type Me, type SelectionDto, type SyncStatusDto } from '../lib/api';
+import { useWeeks } from '../lib/data';
 import { espnLine } from '../lib/labels';
-import { dayTimeLabel } from '../lib/format';
+import { dayTimeLabel, kickoffLabel } from '../lib/format';
 import { league, t } from '../lib/i18n';
 import { keys } from '../lib/queries';
 import { BackLink } from './shared';
@@ -25,6 +26,11 @@ export function Admin({ me, notify }: { me: Me; notify: (m: string) => void }) {
                 <div className="card">
                   <BonusAdmin notify={notify} />
                 </div>
+              </Section>
+            )}
+            {league.calendar === 'days' && (
+              <Section title={t.admin.seasonSection}>
+                <SelectionAdmin notify={notify} />
               </Section>
             )}
             <Section title={t.admin.dataSection}>
@@ -100,6 +106,87 @@ function SyncRow({ notify }: { notify: (m: string) => void }) {
       <Button variant="secondary" disabled={busy} onClick={run}>
         {busy ? t.admin.syncing : t.admin.syncNow}
       </Button>
+    </div>
+  );
+}
+
+/**
+ * Leagues played every night: the week's headline games, chosen by the sync a week ahead. The admin
+ * can add a game or take one out until it starts (and only if nobody has picked it).
+ */
+function SelectionAdmin({ notify }: { notify: (m: string) => void }) {
+  const qc = useQueryClient();
+  const weeks = useWeeks().data;
+  const [week, setWeek] = useState<number | null>(null);
+  const [data, setData] = useState<SelectionDto | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const list = weeks?.weeks.map((w) => w.week).filter((w) => w >= (weeks?.current ?? 0)) ?? [];
+  const shown = week ?? list[0] ?? null;
+
+  useEffect(() => {
+    if (shown == null) return;
+    setData(null);
+    api<SelectionDto>(`/admin/selection/${shown}`)
+      .then(setData)
+      .catch((e: ApiError) => notify(e.message));
+  }, [shown, notify]);
+  if (shown == null) return null;
+
+  async function toggle(gameId: string, chosen: boolean) {
+    setBusy(gameId);
+    try {
+      setData(await api<SelectionDto>(`/admin/selection/${shown}`, { method: 'PUT', body: { gameId, chosen } }));
+      // The week's games changed for everyone.
+      qc.invalidateQueries({ queryKey: keys.weeks });
+      qc.invalidateQueries({ queryKey: keys.week(shown!) });
+    } catch (e) {
+      notify((e as ApiError).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const i = list.indexOf(shown);
+  return (
+    <div className="card">
+      <div className="settings-row">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <span className="label">
+            {t.admin.selectionTitle} · {data?.label ?? ''}
+          </span>
+          <span style={{ display: 'flex', gap: 4 }}>
+            <Button variant="ghost" aria-label={t.admin.selectionPrev} disabled={i <= 0} onClick={() => setWeek(list[i - 1])}>
+              ‹
+            </Button>
+            <Button variant="ghost" aria-label={t.admin.selectionNext} disabled={i < 0 || i >= list.length - 1} onClick={() => setWeek(list[i + 1])}>
+              ›
+            </Button>
+          </span>
+        </div>
+        <span className="muted small">{t.admin.selectionHelp}</span>
+        {data && <span className="small">{t.admin.selectionCount(data.games.filter((g) => g.chosen).length)}</span>}
+      </div>
+      {/* Games already played that weren't chosen: nothing left to do with them. */}
+      {data?.games.filter((g) => g.chosen || !g.started).map((g) => (
+        <div key={g.id} className={`settings-row selection-row${g.chosen ? ' chosen' : ''}`}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ flex: 1 }}>
+              <b>
+                {g.away.abbr} @ {g.home.abbr}
+              </b>{' '}
+              <span className="muted small">
+                {kickoffLabel(g.kickoff)}
+                {g.picks > 0 && ` · ${t.admin.selectionPicks(g.picks)}`}
+              </span>
+            </span>
+            {!g.started && (
+              <Button variant={g.chosen ? 'secondary' : 'primary'} disabled={busy === g.id || (g.chosen && g.picks > 0)} onClick={() => toggle(g.id, !g.chosen)}>
+                {g.chosen ? t.admin.selectionRemove : t.admin.selectionAdd}
+              </Button>
+            )}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

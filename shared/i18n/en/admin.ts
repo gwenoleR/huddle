@@ -7,6 +7,16 @@ export const admin = {
   title: 'Admin',
   adminsOnly: 'Group admins only.',
   seasonSection: 'Season',
+  /** Leagues played every night: the week's headline games. */
+  selectionTitle: "This week's games",
+  selectionHelp:
+    'Chosen automatically a week ahead. You can add or remove games until they start, and remove one only if nobody has picked it.',
+  selectionCount: (n: number) => `${n} game${n === 1 ? '' : 's'} selected`,
+  selectionAdd: 'Add',
+  selectionRemove: 'Remove',
+  selectionPicks: (n: number) => `${n} pick${n === 1 ? '' : 's'}`,
+  selectionPrev: 'Previous week',
+  selectionNext: 'Next week',
   dataSection: 'Data',
 
   /** ESPN calls status line; `pausedUntil` already formatted ("7:40 PM"). */
