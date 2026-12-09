@@ -12,7 +12,7 @@
   <img alt="English and French" src="https://img.shields.io/badge/lang-English%20%7C%20Fran%C3%A7ais-9aa4b6?style=flat-square&labelColor=0d131d">
 </p>
 
-<h3 align="center">Pick every NFL, NBA or NHL game with your friends, on a server you own.</h3>
+<h3 align="center">Pick every NFL, NBA and NHL game with your friends, on a server you own.</h3>
 
 <p align="center">
   Live scores, standings that move during games, trophies and a weekly recap for the group chat.<br>
@@ -30,8 +30,9 @@
 
 ---
 
-Huddle is a mobile web app (PWA) you install on your home screen and host yourself with Docker. One instance = one group and one league: the **NFL** (default), the **NBA** or the **NHL** (see [Leagues](#leagues)).
+Huddle is a mobile web app (PWA) you install on your home screen and host yourself with Docker. One instance = one group, playing the **NFL**, the **NBA**, the **NHL** or any mix of them (see [Leagues](#leagues)).
 
+- **Several leagues** in one app: the group picks its leagues, everyone switches from a button at the top of the screen and keeps only the ones they care about. One standings per league.
 - **Games** of the week with team logos, one tap to make a pick, and the group's split under each game. In the NBA and the NHL, games come one line each, so a whole night fits on screen.
 - **Locking** at kickoff (server-side), **live scores**, points computed automatically.
 - **Leaderboard** by season / week, **profile** week by week, **season recap** with trophies, and the league's **standings** (playoff race, divisions).
@@ -51,14 +52,14 @@ You need a machine that runs Docker (a home server, a NAS, a Raspberry Pi, a sma
    curl -O https://raw.githubusercontent.com/gwenoleR/huddle/main/docker-compose.yml
    echo "PUBLIC_URL=https://huddle.example.com" > .env
    ```
-   `PUBLIC_URL` is the address everyone will type on their phone. For the NBA or the NHL, add `LEAGUE=nba` or `LEAGUE=nhl`. The other settings are optional (see [Settings](#settings) and [`.env.example`](.env.example)).
+   `PUBLIC_URL` is the address everyone will type on their phone; the leagues are chosen in the app when creating the group. The other settings are optional (see [Settings](#settings) and [`.env.example`](.env.example)).
 2. **Start it**:
    ```bash
    docker compose up -d
    ```
-   The app listens on port 3000. On first start it downloads the teams, their logos and the season's games (NFL: 32 teams, 272 games; NBA: 30 teams, 1,230 games; NHL: 32 teams, 1,312 games; under a minute); the logs (`docker compose logs huddle`) then say there are no players yet.
+   The app listens on port 3000. On first start it downloads the NFL teams, their logos and the season's games (32 teams, 272 games, under a minute; each league added later is downloaded the same way: NBA 1,230 games, NHL 1,312); the logs (`docker compose logs huddle`) then say there are no players yet.
 3. **Put it behind HTTPS** so that `PUBLIC_URL` reaches port 3000: see [HTTPS](#https).
-4. **Create the group**: the first person to open the address picks their first name and a 4-digit PIN, and becomes the admin. Do it right after the first start: until the group exists, anyone with the address could create it. The admin then adds the others from Profile › Administration; each player picks their name and **the first PIN they type becomes theirs**.
+4. **Create the group**: the first person to open the address picks their first name, the leagues the group plays and a 4-digit PIN, and becomes the admin. Do it right after the first start: until the group exists, anyone with the address could create it. The admin then adds the others from Profile › Administration; each player picks their name and **the first PIN they type becomes theirs**.
 5. **Install the app** on each phone:
    - **iPhone** (Safari): Share › *Add to Home Screen*. Notifications only work once the app is opened from its icon (iOS 16.4 minimum).
    - **Android** (Chrome): ⋮ menu › *Install app*.
@@ -108,7 +109,7 @@ All optional, in the `.env` next to `docker-compose.yml` (then `docker compose u
 | `APP_LANG` | `fr` | Language of the app and notifications: `fr` (French) or `en` (English) |
 | `POINTS_REGULAR` | 1 | Points for a correct pick in the regular season |
 | `POINTS_PLAYOFFS` | 2 | Points for a correct pick in the playoffs (NBA: play-in included) |
-| `LEAGUE` | `nfl` | The league of the instance: `nfl`, `nba` or `nhl`. Set it before creating the group: one database holds one league |
+| `LEAGUE` | `nfl` | League ticked first when creating the group, and the one existing data belongs to: `nfl`, `nba` or `nhl`. The group's leagues are then chosen in the app |
 | `GAMES_PER_WEEK` | (every game) | NBA, NHL: only offer that many headline games a week (1 to 30), chosen a week ahead; the admin can swap them |
 | `TZ` | Europe/Paris | Time zone for times in notifications. In the app, everyone sees times in their phone's time zone |
 
@@ -120,7 +121,12 @@ All texts live in `shared/i18n/<lang>/` (`fr/` and `en/`), one file per part of 
 
 ## Leagues
 
-One instance runs one league, set with `LEAGUE`. Two groups following different leagues run two instances (two containers, each with its own volume).
+A group plays one league or several: the NFL, the NBA, the NHL, any mix. The creator ticks them when creating the group, and an admin can change them later from the Administration page (removing a league keeps its picks: tick it again to get them back).
+
+- **Switching league**: the league button at the top of the Matches and Standings screens opens the list of the group's leagues. Each phone remembers its league.
+- **My leagues**: everyone plays every league of the group to start with, and can leave one from their profile: they then only show in the standings of the leagues they play and only get their notifications. Picking a game of a league brings you back.
+- **One standings per league**: points, trophies, season recap and end-of-season bonus are counted per league.
+- Notifications name their league when the group plays several, and open the app on it.
 
 | | NFL | NBA | NHL |
 | --- | --- | --- | --- |
@@ -136,6 +142,7 @@ NBA and NHL weeks run from Monday to Sunday by US dates: a 2 am tip-off in Europ
 ## Admin
 
 The group's creator is an admin and can make other players admins. Admins get an Administration page, reached from their profile:
+- **Leagues played** by the group (see [Leagues](#leagues)); a league added is downloaded within a minute.
 - **Add a player**, with starting points if they join mid-season. Starting points only apply to the current season: everyone starts back at 0 the following season.
 - For each player (tap their name): **rename**, **clear the PIN** (they pick a new one at their next login), **grant / revoke admin**, **delete** (their picks go with them). You can neither delete yourself nor revoke your own rights: there is always an admin left.
 - **Import history**: weeks played elsewhere, as CSV. A header row `,Home,Away,Prono GW,Prono AU,…` (the first two letters of the first name, ignoring accents), then one row per game with the full team names (`Kansas City Chiefs`), `Week1` in the first column on the first game of each week, and an empty cell for a missing pick. The file is first checked in a dry run (how many picks, for whom), then imported on confirmation. It's all or nothing: on any error, nothing is written and every problem is listed. Starting points of the players in the file are reset to 0.

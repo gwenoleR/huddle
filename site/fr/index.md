@@ -1,7 +1,7 @@
 ---
 title: "Huddle : l’appli de pronos NFL, NBA et NHL entre potes, gratuite et auto-hébergée"
 titleTemplate: false
-description: "Faites vos pronostics NFL, NBA ou NHL entre amis avec Huddle : un prono par match, scores en direct, classement, trophées et récap de la semaine. Gratuit, open source, à héberger soi-même avec Docker. Sans pub ni paris."
+description: "Faites vos pronostics NFL, NBA et NHL entre amis avec Huddle : un prono par match, scores en direct, classement, trophées et récap de la semaine. Gratuit, open source, à héberger soi-même avec Docker. Sans pub ni paris."
 layout: home
 
 hero:
@@ -22,7 +22,7 @@ hero:
 features:
   - icon: 🏈
     title: Un prono en un tap
-    details: Tous les matchs de la semaine — NFL, NBA ou NHL, une ligue par appli — avec les logos et les heures de coup d’envoi dans le fuseau du téléphone. Les pronos se verrouillent au coup d’envoi, côté serveur.
+    details: Tous les matchs de la semaine — NFL, NBA, NHL, ou les trois dans la même appli — avec les logos et les heures de coup d’envoi dans le fuseau du téléphone. Les pronos se verrouillent au coup d’envoi, côté serveur.
   - icon: 📈
     title: Les matchs en direct
     details: Les scores toutes les deux minutes les soirs de match, les chances de victoire, les actions ou les buts, et les stats. Le classement montre « si ça finit comme ça » pendant les matchs.

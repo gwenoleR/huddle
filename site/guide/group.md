@@ -1,12 +1,21 @@
 ---
 title: "Run your group: players, CSV import, bonus, seasons"
-description: "Manage your NFL, NBA or NHL pick’em group in Huddle: add players, import past weeks’ picks from CSV, set up the end-of-season bonus, and move on to the next season."
+description: "Manage your NFL, NBA and NHL pick’em group in Huddle: choose its leagues, add players, import past weeks’ picks from CSV, set up the end-of-season bonus, and move on to the next season."
 ---
 
 # Your group
 
 The person who created the group is its admin and can make other players admins. Admins have an
 **Administration** page, reached from their profile.
+
+## Leagues
+
+The leagues the group plays — NFL, NBA, NHL, any mix — are ticked at the top of the Administration
+page. A league added is downloaded within a minute and everyone is in it; anyone can leave it from
+their profile. Removing a league keeps its picks. More in [NFL, NBA and NHL](./leagues).
+
+When the group plays several leagues, the settings below that belong to a league (bonus, headline
+games) are those of the league you're on: their title says which.
 
 ## Players
 

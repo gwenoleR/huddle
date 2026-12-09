@@ -20,12 +20,8 @@ echo "PUBLIC_URL=https://huddle.example.com" > .env
 ```
 
 `PUBLIC_URL` is the address everyone will type on their phone. It's the only required setting; the
-others are [optional](./settings). For an NBA or NHL group, add `LEAGUE=nba` or `LEAGUE=nhl` now,
-before creating the group ([leagues](./leagues)):
-
-```bash
-echo "LEAGUE=nba" >> .env
-```
+others are [optional](./settings). The leagues — NFL, NBA, NHL, or several — are chosen in the app,
+when you create the group ([leagues](./leagues)).
 
 ## 2. Start it
 
@@ -33,8 +29,9 @@ echo "LEAGUE=nba" >> .env
 docker compose up -d
 ```
 
-The app listens on port **3000**. On first start it downloads the 32 teams, their logos and the
-season's 272 games, which takes about 30 seconds. `docker compose logs huddle` then tells you there
+The app listens on port **3000**. On first start it downloads the 32 NFL teams, their logos and the
+season's 272 games, which takes about 30 seconds (each league you add later is downloaded the same
+way). `docker compose logs huddle` then tells you there
 are no players yet.
 
 ## 3. Put it behind HTTPS
@@ -43,8 +40,8 @@ Make `PUBLIC_URL` reach port 3000: with [Caddy, a Cloudflare Tunnel or your own 
 
 ## 4. Create the group
 
-Open the address. The first person to do so picks a first name and a 4-digit PIN, and **becomes the
-admin** of the group. Do it right after the first start: until the group exists, anyone reaching the
+Open the address. The first person to do so picks a first name, the leagues the group plays (NFL, NBA,
+NHL — one or several) and a 4-digit PIN, and **becomes the admin** of the group. Do it right after the first start: until the group exists, anyone reaching the
 address could create it.
 
 Then add everyone else from **Profile › Administration** — see [Your group](./group).

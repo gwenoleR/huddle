@@ -1,7 +1,7 @@
 ---
 title: "Huddle: free, self-hosted NFL, NBA and NHL pick’em app for friends"
 titleTemplate: false
-description: "Run your own NFL, NBA or NHL pick’em league with your friends: pick every game in one tap, live scores, standings, trophies and a weekly recap. Free, open source, self-hosted with Docker. No ads, no betting."
+description: "Run your own NFL, NBA and NHL pick’em league with your friends: pick every game in one tap, live scores, standings, trophies and a weekly recap. Free, open source, self-hosted with Docker. No ads, no betting."
 layout: home
 
 hero:
@@ -22,7 +22,7 @@ hero:
 features:
   - icon: 🏈
     title: One tap per game
-    details: Every game of the week — NFL, NBA or NHL, one league per app — with logos and kickoff times in your phone's time zone. Picks lock at kickoff, checked by the server — no late edits.
+    details: Every game of the week — NFL, NBA, NHL, or all three in the same app — with logos and kickoff times in your phone's time zone. Picks lock at kickoff, checked by the server — no late edits.
   - icon: 📈
     title: Follow it live
     details: Live scores every two minutes on game days, win probability, scoring plays or goals, and team stats. Standings show "if it ends like this" while games are on.

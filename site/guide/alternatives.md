@@ -21,7 +21,7 @@ Neither is better for everyone. Here's how they differ.
 | **Customization** | What the platform offers | Name, language, scoring, bonus — and the code itself (MIT) |
 | **Cost** | Free (ad-supported) or paid tiers | Free; you provide the server |
 | **Mobile app** | Store apps | A web app installed from the browser (iPhone, Android) |
-| **Several leagues** | Yes | One group per instance (run another container for another group) |
+| **Several leagues** | Yes | NFL, NBA and NHL in the same group, one standings each; another group runs another container |
 
 ## Choose a hosted platform if…
 

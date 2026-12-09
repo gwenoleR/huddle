@@ -11,7 +11,7 @@ applied with `docker compose up -d`. Only `PUBLIC_URL` is required.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PUBLIC_URL` | — | The address players open, e.g. `https://huddle.example.com` |
-| `LEAGUE` | `nfl` | `nfl`, `nba` or `nhl` — set it before creating the group ([leagues](./leagues)) |
+| `LEAGUE` | `nfl` | League ticked first when creating the group: `nfl`, `nba` or `nhl` (the group's leagues are chosen in the app, [more](./leagues)) |
 | `GAMES_PER_WEEK` | every game | NBA, NHL: only that many headline games a week, 1 to 30 ([more](./leagues#only-the-headline-games)) |
 | `APP_NAME` | Huddle | App name: title, login screen, installed app |
 | `APP_SHORT_NAME` | Huddle | Name under the home screen icon |

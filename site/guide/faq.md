@@ -20,8 +20,9 @@ and address.
 
 ## Does it work for the NBA or the NHL?
 
-Yes: set `LEAGUE=nba` or `LEAGUE=nhl` before creating the group. One instance follows one league; a
-group that wants two leagues runs two instances. See [NFL, NBA or NHL](./leagues). Baseball (MLB) isn't
+Yes, and several at once: the group's leagues are ticked when creating it, and an admin can change
+them later. Everyone switches league from the button at the top of the screen, and keeps only the ones
+they care about. See [NFL, NBA and NHL](./leagues). Baseball (MLB) isn't
 supported.
 
 ## Someone joins in the middle of the season

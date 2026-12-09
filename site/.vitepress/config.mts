@@ -141,7 +141,7 @@ export default defineConfig({
         title: 'Huddle',
         description: 'A free, open-source NFL, NBA and NHL pick’em app that a group of friends hosts itself (Docker).',
         details:
-          'Huddle is a self-hosted progressive web app for picking the winners of every NFL, NBA or NHL game with your friends (one league per instance): one tap per game, picks lock at kickoff, live scores and win probability, season and weekly standings, trophies, a shareable weekly recap image, push notifications, an end-of-season bonus. One Docker container with SQLite; game data comes from ESPN’s public API. MIT licensed, available in English and French, no ads and no betting.',
+          'Huddle is a self-hosted progressive web app for picking the winners of every NFL, NBA and NHL game with your friends (one league or several per group): one tap per game, picks lock at kickoff, live scores and win probability, season and weekly standings, trophies, a shareable weekly recap image, push notifications, an end-of-season bonus. One Docker container with SQLite; game data comes from ESPN’s public API. MIT licensed, available in English and French, no ads and no betting.',
         ignoreFiles: ['fr/**']
       })
     ]
@@ -192,7 +192,7 @@ export default defineConfig({
           text: 'Running it',
           items: [
             { text: 'Settings', link: '/guide/settings' },
-            { text: 'NFL, NBA or NHL', link: '/guide/leagues' },
+            { text: 'NFL, NBA and NHL', link: '/guide/leagues' },
             { text: 'Your group', link: '/guide/group' },
             { text: 'Updating', link: '/guide/updating' },
             { text: 'Backups & data', link: '/guide/data' }
