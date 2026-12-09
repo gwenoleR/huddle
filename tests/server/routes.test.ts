@@ -3,6 +3,7 @@
  * ESPN and notification sending are replaced by test doubles.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { leagueKey } from '../../server/league';
 
 vi.mock('web-push', () => ({
   default: { generateVAPIDKeys: () => ({ publicKey: 'pub', privateKey: 'priv' }), setVapidDetails: () => {}, sendNotification: vi.fn() }
@@ -205,7 +206,7 @@ describe('end-of-season bonus', () => {
     nfc: [TEAMS.SF, TEAMS.PHI, TEAMS.DET, TEAMS.DAL].map((t, i) => ({ teamId: t.id, seed: i + 1 }))
   };
   const open = () => {
-    setMeta('bonus_field:2026', JSON.stringify(FIELD));
+    setMeta(leagueKey('bonus_field:2026'), JSON.stringify(FIELD));
     addGame({ week: 19, kickoff: NOW + DAY });
   };
   const valid = { afc: 'BUF', nfc: 'SF', sb: 'BUF', sbTotal: 47 };
@@ -257,7 +258,7 @@ describe('end-of-season bonus', () => {
     const bea = await login('Bea');
     await put('/api/bonus', valid, bea);
     vi.setSystemTime(NOW + DAY + 1);
-    setMeta('bonus_result:2026', JSON.stringify({ afc: TEAMS.BUF.id, nfc: null, sb: null, sbTotal: null }));
+    setMeta(leagueKey('bonus_result:2026'), JSON.stringify({ afc: TEAMS.BUF.id, nfc: null, sb: null, sbTotal: null }));
     const b = (await get('/api/bonus', bea)).json();
     expect(b.revealed).toBe(true);
     expect(b.players.find((p: any) => p.name === 'Bea')).toMatchObject({ done: true, pick: { afc: { abbr: 'BUF' } }, points: 3 });

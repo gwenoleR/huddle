@@ -5,7 +5,7 @@
  * the play-in. Scoring and activation are set by the admin (meta table); picks stay secret until kickoff.
  * The afc/nfc/sb names are the league's first conference, second conference and title.
  */
-import { league } from './league';
+import { inLeague, league, leagueId, leagueKey } from './league';
 import type { BonusPhase, BonusReveal, BonusSettingsDto } from '../shared/api';
 import { currentSeason } from './config';
 import { db, getMeta, setMeta } from './db';
@@ -22,7 +22,7 @@ export function bonusSettings(): BonusSettings {
   // A league without the bonus (NBA, NHL for now): always off.
   if (!league.bonus) return { ...DEFAULTS, enabled: false };
   try {
-    const s = JSON.parse(getMeta('bonus_settings') ?? 'null');
+    const s = JSON.parse(getMeta(leagueKey('bonus_settings')) ?? 'null');
     if (s) return { enabled: !!s.enabled, points: { ...DEFAULTS.points, ...s.points }, reveal: s.reveal === 'superbowl' ? 'superbowl' : 'wildcard' };
   } catch {
     /* unreadable settings: use defaults */
@@ -31,7 +31,7 @@ export function bonusSettings(): BonusSettings {
 }
 
 export function saveBonusSettings(s: BonusSettings) {
-  setMeta('bonus_settings', JSON.stringify(s));
+  setMeta(leagueKey('bonus_settings'), JSON.stringify(s));
 }
 
 /** Each conference's qualified teams (NFL 7; NBA 10, play-in included), with their seed, frozen at the end of the regular season. */
@@ -41,7 +41,7 @@ export interface BonusField {
 }
 
 export function bonusField(season = currentSeason()): BonusField | null {
-  const raw = getMeta(`bonus_field:${season}`);
+  const raw = getMeta(leagueKey(`bonus_field:${season}`));
   return raw ? (JSON.parse(raw) as BonusField) : null;
 }
 
@@ -53,15 +53,15 @@ export interface BonusResult {
 }
 
 export function bonusResult(season = currentSeason()): BonusResult {
-  const raw = getMeta(`bonus_result:${season}`);
+  const raw = getMeta(leagueKey(`bonus_result:${season}`));
   return raw ? (JSON.parse(raw) as BonusResult) : { afc: null, nfc: null, sb: null, sbTotal: null };
 }
 
 /** Kickoff of the first playoff game (= picks close; NBA: the first play-in game). */
 export function bonusLockAt(season = currentSeason()): number | null {
   // Leagues by dates: noted by the sync, even if that game isn't among the kept ones.
-  if (league.calendar === 'days') return Number(getMeta(`first_playoff:${season}`)) || null;
-  const r = db.prepare('SELECT MIN(kickoff) AS k FROM games WHERE season = ? AND playoff = 1').get(season) as { k: number | null };
+  if (league.calendar === 'days') return Number(getMeta(leagueKey(`first_playoff:${season}`))) || null;
+  const r = db.prepare(`SELECT MIN(kickoff) AS k FROM games WHERE ${inLeague()} AND season = ? AND playoff = 1`).get(season) as { k: number | null };
   return r.k;
 }
 
@@ -75,7 +75,7 @@ export function bonusPhase(now = Date.now(), season = currentSeason()): BonusPha
 /** Title game kickoff (Super Bowl; NBA: Finals game 1), if already scheduled. */
 export function superBowlKickoff(season = currentSeason()): number | null {
   if (league.calendar === 'days') return titleSeries(season)?.firstKickoff ?? null;
-  const r = db.prepare('SELECT MIN(kickoff) AS k FROM games WHERE season = ? AND week = ?').get(season, league.finalWeek) as { k: number | null };
+  const r = db.prepare(`SELECT MIN(kickoff) AS k FROM games WHERE ${inLeague()} AND season = ? AND week = ?`).get(season, league.finalWeek) as { k: number | null };
   return r.k;
 }
 
@@ -101,16 +101,16 @@ export interface BonusPick {
 
 export function bonusPicks(season = currentSeason()): BonusPick[] {
   return db
-    .prepare('SELECT player_id AS playerId, afc, nfc, sb, sb_total AS sbTotal FROM bonus_picks WHERE season = ?')
+    .prepare(`SELECT player_id AS playerId, afc, nfc, sb, sb_total AS sbTotal FROM bonus_picks WHERE ${inLeague()} AND season = ?`)
     .all(season) as unknown as BonusPick[];
 }
 
 export function saveBonusPick(p: BonusPick) {
   db.prepare(
-    `INSERT INTO bonus_picks (player_id, season, afc, nfc, sb, sb_total, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(player_id, season) DO UPDATE SET afc = excluded.afc, nfc = excluded.nfc, sb = excluded.sb,
+    `INSERT INTO bonus_picks (player_id, league, season, afc, nfc, sb, sb_total, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(player_id, league, season) DO UPDATE SET afc = excluded.afc, nfc = excluded.nfc, sb = excluded.sb,
        sb_total = excluded.sb_total, updated_at = excluded.updated_at`
-  ).run(p.playerId, currentSeason(), p.afc, p.nfc, p.sb, p.sbTotal, Date.now());
+  ).run(p.playerId, leagueId(), currentSeason(), p.afc, p.nfc, p.sb, p.sbTotal, Date.now());
 }
 
 /** Bonus points earned per player (0 if the feature is disabled or nothing has been played yet). */
@@ -143,14 +143,14 @@ export function tiebreakDistances(season = currentSeason()): Map<number, number>
 function regularSeasonOver(season: number): boolean {
   if (league.calendar === 'days') {
     const left = db
-      .prepare("SELECT COUNT(*) AS n FROM games WHERE season = ? AND playoff = 0 AND status NOT IN ('final', 'postponed')")
+      .prepare(`SELECT COUNT(*) AS n FROM games WHERE ${inLeague()} AND season = ? AND playoff = 0 AND status NOT IN ('final', 'postponed')`)
       .get(season) as { n: number };
     return !left.n && bonusLockAt(season) != null;
   }
   const last = db
-    .prepare("SELECT COUNT(*) AS n, SUM(status = 'final') AS f FROM games WHERE season = ? AND week = ?")
+    .prepare(`SELECT COUNT(*) AS n, SUM(status = 'final') AS f FROM games WHERE ${inLeague()} AND season = ? AND week = ?`)
     .get(season, league.lastRegularWeek) as { n: number; f: number | null };
-  const wc = db.prepare('SELECT COUNT(*) AS n FROM games WHERE season = ? AND week = ?').get(season, league.firstPlayoffWeek) as { n: number };
+  const wc = db.prepare(`SELECT COUNT(*) AS n FROM games WHERE ${inLeague()} AND season = ? AND week = ?`).get(season, league.firstPlayoffWeek) as { n: number };
   return !!last.n && last.f === last.n && !!wc.n;
 }
 
@@ -172,7 +172,7 @@ export async function bonusTick() {
         .sort((a, b) => a.seed - b.seed);
     const field = { afc: confTeams(0), nfc: confTeams(1) };
     if (field.afc.length !== full || field.nfc.length !== full) return; // standings not yet up to date at ESPN
-    setMeta(`bonus_field:${season}`, JSON.stringify(field));
+    setMeta(leagueKey(`bonus_field:${season}`), JSON.stringify(field));
     console.log('[bonus] qualified teams frozen, picks are open');
     return;
   }
@@ -196,11 +196,11 @@ export async function bonusTick() {
       result.sbTotal = series.played.length;
     }
     const next = JSON.stringify(result);
-    if (getMeta(`bonus_result:${season}`) !== next) setMeta(`bonus_result:${season}`, next);
+    if (getMeta(leagueKey(`bonus_result:${season}`)) !== next) setMeta(leagueKey(`bonus_result:${season}`), next);
     return;
   }
   const finals = db
-    .prepare("SELECT week, winner, away_id, home_id, away_score, home_score FROM games WHERE season = ? AND week IN (?, ?) AND status = 'final'")
+    .prepare(`SELECT week, winner, away_id, home_id, away_score, home_score FROM games WHERE ${inLeague()} AND season = ? AND week IN (?, ?) AND status = 'final'`)
     .all(season, league.semiFinalWeek, league.finalWeek) as { week: number; winner: string | null; away_id: string; home_id: string; away_score: number; home_score: number }[];
   for (const g of finals) {
     const w = winnerId(g);
@@ -214,7 +214,7 @@ export async function bonusTick() {
     }
   }
   // Both Super Bowl finalists are also the conference champions (in case the conference final is missing).
-  const sbGame = db.prepare('SELECT away_id, home_id FROM games WHERE season = ? AND week = ?').get(season, league.finalWeek) as
+  const sbGame = db.prepare(`SELECT away_id, home_id FROM games WHERE ${inLeague()} AND season = ? AND week = ?`).get(season, league.finalWeek) as
     | { away_id: string; home_id: string }
     | undefined;
   if (sbGame) {
@@ -223,7 +223,7 @@ export async function bonusTick() {
       if (nfcIds.has(id)) result.nfc ??= id;
     }
   }
-  const prev = getMeta(`bonus_result:${season}`);
+  const prev = getMeta(leagueKey(`bonus_result:${season}`));
   const next = JSON.stringify(result);
-  if (prev !== next) setMeta(`bonus_result:${season}`, next);
+  if (prev !== next) setMeta(leagueKey(`bonus_result:${season}`), next);
 }

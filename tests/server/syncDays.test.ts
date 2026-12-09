@@ -5,6 +5,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EspnGame } from '../../server/espn';
+import { leagueKey } from '../../server/league';
 
 vi.mock('../../server/league', async (orig) => {
   const o = await orig<typeof import('../../server/league')>();
@@ -70,7 +71,7 @@ describe('league played every night', () => {
 
     const now = Date.parse('2026-10-18T12:00:00Z'); // two days before the opener, week 2 in 8 days
     await sync.syncDays(sync.seasonMonths(2026), { select: true, now });
-    expect(getMeta('first_day:2026')).toBe('2026-10-20');
+    expect(getMeta(leagueKey('first_day:2026'))).toBe('2026-10-20');
     expect(stored()).toEqual([{ id: opener.id, week: 1 }]); // week 2 starts in 8 days: not chosen yet
 
     const later = Date.parse('2026-10-19T12:00:00Z'); // week 2 starts in 7 days
@@ -118,10 +119,10 @@ describe('end of season', () => {
     const finals = game('2027-06-14', 2, 3, { status: 'final', awayScore: 1, homeScore: 0, winner: 'away', playoff: true });
     fetchMonth.mockResolvedValue([regular, finals]);
     await sync.syncDays(['202610'], { select: true, now: Date.parse('2027-06-15T12:00:00Z') });
-    expect(getMeta('season_over:2026')).toBeUndefined();
+    expect(getMeta(leagueKey('season_over:2026'))).toBeUndefined();
     fetchMonth.mockResolvedValue([regular, { ...finals, titleDecided: true }]);
     await sync.syncDays(['202610'], { select: true, now: Date.parse('2027-06-15T12:00:00Z') });
-    expect(getMeta('season_over:2026')).toBe('1');
+    expect(getMeta(leagueKey('season_over:2026'))).toBe('1');
   });
 });
 
@@ -137,7 +138,7 @@ describe('every game of the week (the default)', () => {
         { id: games[1].id, week: 1 },
         { id: games[2].id, week: 5 }
       ]);
-      expect(db.prepare("SELECT COUNT(*) AS n FROM meta WHERE key LIKE 'selection:%'").get()).toEqual({ n: 0 });
+      expect(db.prepare("SELECT COUNT(*) AS n FROM meta WHERE key LIKE '%:selection:%'").get()).toEqual({ n: 0 });
     } finally {
       process.env.GAMES_PER_WEEK = '3';
     }
@@ -152,9 +153,9 @@ describe("the admin's say on headline games", () => {
     fetchMonth.mockResolvedValue([a, b, c, done]);
     process.env.GAMES_PER_WEEK = '3';
     await sync.syncDays(['202610'], { select: true, now });
-    db.prepare("DELETE FROM meta WHERE key = 'selection:2026:1'").run();
+    db.prepare('DELETE FROM meta WHERE key = ?').run(leagueKey('selection:2026:1'));
     db.prepare('DELETE FROM games').run();
-    db.prepare("INSERT INTO meta (key, value) VALUES ('selection:2026:1', ?)").run(JSON.stringify([a.id]));
+    db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run(leagueKey('selection:2026:1'), JSON.stringify([a.id]));
     await sync.syncDays(['202610'], { select: false, now });
     expect(stored().map((g) => g.id)).toEqual([a.id]);
 

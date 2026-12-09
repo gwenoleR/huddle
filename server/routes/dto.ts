@@ -3,6 +3,7 @@ import type { GameDto, TeamDto } from '../../shared/api';
 import { db, startWeek } from '../db';
 import type { Me } from '../auth';
 import { pointsFor } from '../scoring';
+import { inLeague } from '../league';
 
 export interface TeamRow {
   id: string;
@@ -55,7 +56,7 @@ export function teamDto(t: TeamRow): TeamDto {
 
 /** All teams, by ESPN id. */
 export function teamsById(): Map<string, TeamRow> {
-  return new Map((db.prepare('SELECT * FROM teams').all() as unknown as TeamRow[]).map((t) => [t.id, t]));
+  return new Map((db.prepare(`SELECT * FROM teams WHERE ${inLeague()}`).all() as unknown as TeamRow[]).map((t) => [t.id, t]));
 }
 
 /** A pick is no longer possible once the game has started (even if the sync hasn't seen it yet). */

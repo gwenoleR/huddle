@@ -1,5 +1,5 @@
 /** End-of-season bonus: players' picks and admin settings. */
-import { league } from '../league';
+import { inLeague, league } from '../league';
 import { conferenceName } from '../../shared/leagues';
 import type { FastifyInstance } from 'fastify';
 import type { BonusDto, BonusPickDto, BonusSettingsDto, OkDto, Replies } from '../../shared/api';
@@ -67,7 +67,7 @@ export async function bonusRoutes(app: FastifyInstance) {
       const field = bonusField()!;
       const byAbbr = (abbr: unknown) =>
         typeof abbr === 'string'
-          ? (db.prepare('SELECT id FROM teams WHERE abbr = ? COLLATE NOCASE').get(abbr) as { id: string } | undefined)?.id
+          ? (db.prepare(`SELECT id FROM teams WHERE ${inLeague()} AND abbr = ? COLLATE NOCASE`).get(abbr) as { id: string } | undefined)?.id
           : undefined;
       const afc = byAbbr(req.body?.afc);
       const nfc = byAbbr(req.body?.nfc);

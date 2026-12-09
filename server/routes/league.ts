@@ -7,6 +7,7 @@ import { fetchStandings, type LeagueStandings, type StandingTeam } from '../espn
 import { cached } from '../espnCache';
 import { type GameRow, type TeamRow, playerNames, teamDto, teamsById } from './dto';
 import { requireAuth } from './guards';
+import { inLeague } from '../league';
 
 const MIN = 60_000;
 
@@ -53,12 +54,12 @@ export async function leagueRoutes(app: FastifyInstance) {
 
   // Team page: standings position, season schedule and how the group did with it.
   app.get<{ Params: { abbr: string }; Reply: Replies<TeamSheetDto> }>('/api/teams/:abbr', { preHandler: requireAuth }, async (req, reply) => {
-    const row = db.prepare('SELECT * FROM teams WHERE abbr = ? COLLATE NOCASE').get(req.params.abbr) as unknown as TeamRow | undefined;
+    const row = db.prepare(`SELECT * FROM teams WHERE ${inLeague()} AND abbr = ? COLLATE NOCASE`).get(req.params.abbr) as unknown as TeamRow | undefined;
     if (!row) return reply.code(404).send({ error: t.api.teamNotFound });
     const teams = teamsById();
 
     const games = db
-      .prepare('SELECT * FROM games WHERE season = ? AND (away_id = ? OR home_id = ?) ORDER BY kickoff')
+      .prepare(`SELECT * FROM games WHERE ${inLeague()} AND season = ? AND (away_id = ? OR home_id = ?) ORDER BY kickoff`)
       .all(currentSeason(), row.id, row.id) as unknown as GameRow[];
     const schedule: TeamSheetDto['schedule'] = games.map((g) => {
       const home = g.home_id === row.id;
@@ -85,7 +86,7 @@ export async function leagueRoutes(app: FastifyInstance) {
       .prepare(
         `SELECT p.id, p.name, k.side, g.winner, CASE WHEN g.home_id = ? THEN 'home' ELSE 'away' END AS teamSide
          FROM picks k JOIN players p ON p.id = k.player_id JOIN games g ON g.id = k.game_id
-         WHERE g.season = ? AND g.week >= ? AND g.status = 'final' AND (g.away_id = ? OR g.home_id = ?)`
+         WHERE ${inLeague('g.league')} AND g.season = ? AND g.week >= ? AND g.status = 'final' AND (g.away_id = ? OR g.home_id = ?)`
       )
       .all(row.id, currentSeason(), startWeek(), row.id, row.id) as { id: number; name: string; side: string; winner: string | null; teamSide: string }[];
     const band = playerNames()

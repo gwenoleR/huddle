@@ -9,6 +9,7 @@ import { pointsFor } from '../scoring';
 import { type GameRow, gamesDto, isLocked } from './dto';
 import { requireAuth } from './guards';
 import { leagueStandings, standingOf } from './league';
+import { inLeague } from '../league';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -18,7 +19,7 @@ export async function gamesRoutes(app: FastifyInstance) {
     const rows = db
       .prepare(
         `SELECT week, COUNT(*) AS games, SUM(status = 'final') AS finals, MIN(kickoff) AS first, MAX(playoff) AS playoff
-         FROM games WHERE season = ? GROUP BY week ORDER BY week`
+         FROM games WHERE ${inLeague()} AND season = ? GROUP BY week ORDER BY week`
       )
       .all(currentSeason()) as { week: number; games: number; finals: number; first: number; playoff: number }[];
     // Current week: the first one that still has a game not final.
@@ -33,13 +34,13 @@ export async function gamesRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { week: string }; Reply: Replies<WeekDto> }>('/api/weeks/:week', { preHandler: requireAuth }, async (req) => {
     const week = Number(req.params.week);
-    const rows = db.prepare('SELECT * FROM games WHERE season = ? AND week = ? ORDER BY kickoff, id').all(currentSeason(), week) as unknown as GameRow[];
+    const rows = db.prepare(`SELECT * FROM games WHERE ${inLeague()} AND season = ? AND week = ? ORDER BY kickoff, id`).all(currentSeason(), week) as unknown as GameRow[];
     const playoff = rows.some((g) => g.playoff);
     return { week, label: weekLabel(week, true), points: pointsFor(playoff), playoff, games: gamesDto(rows, req.me) };
   });
 
   app.get<{ Params: { id: string }; Reply: Replies<GameDetailDto> }>('/api/games/:id', { preHandler: requireAuth }, async (req, reply) => {
-    const row = db.prepare('SELECT * FROM games WHERE id = ?').get(req.params.id) as unknown as GameRow | undefined;
+    const row = db.prepare(`SELECT * FROM games WHERE ${inLeague()} AND id = ?`).get(req.params.id) as unknown as GameRow | undefined;
     if (!row) return reply.code(404).send({ error: t.api.gameNotFound });
     const [game] = gamesDto([row], req.me);
     const done = new Set([...game.pickers.away, ...game.pickers.home]);
@@ -55,7 +56,7 @@ export async function gamesRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const side = req.body?.side;
       if (side !== 'away' && side !== 'home') return reply.code(400).send({ error: t.api.invalidPick });
-      const g = db.prepare('SELECT * FROM games WHERE id = ?').get(req.params.id) as unknown as GameRow | undefined;
+      const g = db.prepare(`SELECT * FROM games WHERE ${inLeague()} AND id = ?`).get(req.params.id) as unknown as GameRow | undefined;
       if (!g) return reply.code(404).send({ error: t.api.gameNotFound });
       if (isLocked(g)) return reply.code(409).send({ error: t.api.gameStarted });
       db.prepare(
@@ -69,7 +70,7 @@ export async function gamesRoutes(app: FastifyInstance) {
   // Preview: record, form, favorite and injuries. Fresh for 20 min; after that, serve the old version
   // right away and refresh in the background.
   app.get<{ Params: { id: string }; Reply: Replies<PreviewDto> }>('/api/games/:id/preview', { preHandler: requireAuth }, async (req, reply) => {
-    const game = db.prepare('SELECT id, away_id, home_id FROM games WHERE id = ?').get(req.params.id) as
+    const game = db.prepare(`SELECT id, away_id, home_id FROM games WHERE ${inLeague()} AND id = ?`).get(req.params.id) as
       | { id: string; away_id: string; home_id: string }
       | undefined;
     if (!game) return reply.code(404).send({ error: t.api.gameNotFound });
@@ -89,7 +90,7 @@ export async function gamesRoutes(app: FastifyInstance) {
   // 25 s during the game (everyone is watching at the same time); 1 h once final, while
   // ESPN corrects its stats; then never requested again after the next day.
   app.get<{ Params: { id: string }; Reply: Replies<LiveDto> }>('/api/games/:id/live', { preHandler: requireAuth }, async (req, reply) => {
-    const row = db.prepare('SELECT id, week, status, kickoff, playoff FROM games WHERE id = ?').get(req.params.id) as
+    const row = db.prepare(`SELECT id, week, status, kickoff, playoff FROM games WHERE ${inLeague()} AND id = ?`).get(req.params.id) as
       | { id: string; week: number; status: string; kickoff: number; playoff: number }
       | undefined;
     if (!row) return reply.code(404).send({ error: t.api.gameNotFound });

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { awards, latestRecapWeek, liveProjection, pointsFor, recap, standings, streak, weeklyResults } from '../../server/scoring';
 import { saveBonusPick, saveBonusSettings } from '../../server/bonus';
 import { DAY, NOW, TEAMS, addGame, db, pick, picks, pid, resetDb, setMeta } from './helpers';
+import { leagueKey } from '../../server/league';
 
 beforeEach(() => {
   resetDb();
@@ -225,7 +226,7 @@ describe('awards', () => {
   });
 
   it('Nostradamus: the right Super Bowl winner, closest to the total', () => {
-    setMeta('bonus_result:2026', JSON.stringify({ afc: TEAMS.BUF.id, nfc: TEAMS.SF.id, sb: TEAMS.BUF.id, sbTotal: 47 }));
+    setMeta(leagueKey('bonus_result:2026'), JSON.stringify({ afc: TEAMS.BUF.id, nfc: TEAMS.SF.id, sb: TEAMS.BUF.id, sbTotal: 47 }));
     saveBonusPick({ playerId: pid('Audrey'), afc: TEAMS.BUF.id, nfc: TEAMS.SF.id, sb: TEAMS.BUF.id, sbTotal: 50 });
     saveBonusPick({ playerId: pid('Bud'), afc: TEAMS.BUF.id, nfc: TEAMS.SF.id, sb: TEAMS.BUF.id, sbTotal: 46 });
     saveBonusPick({ playerId: pid('Bea'), afc: TEAMS.KC.id, nfc: TEAMS.SF.id, sb: TEAMS.SF.id, sbTotal: 47 });

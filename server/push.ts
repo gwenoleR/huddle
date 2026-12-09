@@ -1,5 +1,5 @@
 import webpush from 'web-push';
-import { league } from './league';
+import { inLeague, league } from './league';
 import { PUBLIC_URL, currentSeason, t, weekLabel } from './config';
 import { db, getMeta, setMeta, startWeek } from './db';
 import { standings } from './scoring';
@@ -96,8 +96,8 @@ async function reminders(now: number) {
   const games = db
     .prepare(
       `SELECT g.id, g.kickoff, a.abbr AS away, h.abbr AS home FROM games g
-       JOIN teams a ON a.id = g.away_id JOIN teams h ON h.id = g.home_id
-       WHERE g.season = ? AND g.week >= ? AND g.status = 'scheduled' AND g.kickoff > ? AND g.kickoff <= ?
+       JOIN teams a ON a.league = g.league AND a.id = g.away_id JOIN teams h ON h.league = g.league AND h.id = g.home_id
+       WHERE ${inLeague('g.league')} AND g.season = ? AND g.week >= ? AND g.status = 'scheduled' AND g.kickoff > ? AND g.kickoff <= ?
        ORDER BY g.kickoff`
     )
     .all(currentSeason(), startWeek(), ...window) as { id: string; kickoff: number; away: string; home: string }[];
@@ -125,7 +125,7 @@ async function weekResults(now: number) {
   const weeks = db
     .prepare(
       `SELECT week, MAX(kickoff) AS last, SUM(status = 'final') AS finals, COUNT(*) AS total
-       FROM games WHERE season = ? AND week >= ? GROUP BY week`
+       FROM games WHERE ${inLeague()} AND season = ? AND week >= ? GROUP BY week`
     )
     .all(currentSeason(), startWeek()) as { week: number; last: number; finals: number; total: number }[];
 
@@ -162,8 +162,8 @@ async function flips() {
     .prepare(
       `SELECT g.id, g.status, g.detail, g.period, g.away_score AS a, g.home_score AS h,
               ta.name AS awayName, ta.abbr AS awayAbbr, th.name AS homeName, th.abbr AS homeAbbr
-       FROM games g JOIN teams ta ON ta.id = g.away_id JOIN teams th ON th.id = g.home_id
-       WHERE g.season = ? AND g.week >= ? AND g.away_score IS NOT NULL
+       FROM games g JOIN teams ta ON ta.league = g.league AND ta.id = g.away_id JOIN teams th ON th.league = g.league AND th.id = g.home_id
+       WHERE ${inLeague('g.league')} AND g.season = ? AND g.week >= ? AND g.away_score IS NOT NULL
          AND (g.status = 'live' OR (g.status = 'final' AND EXISTS (SELECT 1 FROM meta WHERE key = 'lead:' || g.id)))`
     )
     .all(currentSeason(), startWeek()) as {

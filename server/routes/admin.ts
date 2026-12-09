@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { AdminPlayerDto, HistoryImportDto, OkDto, Replies, SelectionDto, SyncStatusDto } from '../../shared/api';
 import { db, setStartPoints } from '../db';
 import { currentSeason, t, weekLabel } from '../config';
-import { league } from '../league';
+import { inLeague, league } from '../league';
 import { teamDto, teamsById } from './dto';
 import { espnStats } from '../espn';
 import { importHistory, parseHistory } from '../history';
@@ -63,7 +63,7 @@ export async function adminRoutes(app: FastifyInstance) {
     (db
       .prepare(
         `SELECT p.id, p.name, COALESCE(ps.start_points, 0) AS startPoints, p.is_admin AS isAdmin, p.pin_hash IS NOT NULL AS hasPin
-         FROM players p LEFT JOIN player_seasons ps ON ps.player_id = p.id AND ps.season = ? ORDER BY p.name`
+         FROM players p LEFT JOIN player_seasons ps ON ps.player_id = p.id AND ${inLeague('ps.league')} AND ps.season = ? ORDER BY p.name`
       )
       .all(currentSeason()) as {
       id: number;

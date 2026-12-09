@@ -1,6 +1,7 @@
 import type { AwardDto, LeaderboardDto, LiveRow, ProfileDto, RecapDto, StandingRow } from '../shared/api';
 import { POINTS_PLAYOFFS, POINTS_REGULAR, currentSeason, t, weekLabel } from './config';
 import { db, startWeek } from './db';
+import { inLeague } from './league';
 import { bonusPicks, bonusPointsByPlayer, bonusResult, bonusSettings, tiebreakDistances } from './bonus';
 
 export type { LiveRow, StandingRow };
@@ -31,9 +32,9 @@ export function standings(week?: number, season = currentSeason()): StandingRow[
          COALESCE(SUM(CASE WHEN g.status = 'final' AND k.side = g.winner THEN ${POINTS_SQL} ELSE 0 END), 0) AS earned,
          COALESCE(SUM(CASE WHEN g.status = 'final' THEN 1 ELSE 0 END), 0) AS played
        FROM players p
-       LEFT JOIN player_seasons ps ON ps.player_id = p.id AND ps.season = ?
+       LEFT JOIN player_seasons ps ON ps.player_id = p.id AND ${inLeague('ps.league')} AND ps.season = ?
        LEFT JOIN picks k ON k.player_id = p.id
-       LEFT JOIN games g ON g.id = k.game_id AND g.season = ? AND g.week >= ? ${weekFilter}
+       LEFT JOIN games g ON g.id = k.game_id AND ${inLeague('g.league')} AND g.season = ? AND g.week >= ? ${weekFilter}
        GROUP BY p.id`
     )
     .all(...params) as (Omit<StandingRow, 'rank' | 'points'> & { earned: number })[];
@@ -70,7 +71,7 @@ export function weeklyResults(playerId: number): WeekResult[] {
            COUNT(*) AS finals
          FROM games g
          LEFT JOIN picks k ON k.game_id = g.id AND k.player_id = ?
-         WHERE g.season = ? AND g.week >= ? AND g.status = 'final'
+         WHERE ${inLeague('g.league')} AND g.season = ? AND g.week >= ? AND g.status = 'final'
          GROUP BY g.week ORDER BY g.week DESC`
       )
       .all(playerId, currentSeason(), startWeek()) as { week: number; good: number; finals: number }[]
@@ -82,7 +83,7 @@ export function streak(playerId: number): number {
   const rows = db
     .prepare(
       `SELECT k.side = g.winner AS ok FROM picks k JOIN games g ON g.id = k.game_id
-       WHERE k.player_id = ? AND g.season = ? AND g.week >= ? AND g.status = 'final'
+       WHERE k.player_id = ? AND ${inLeague('g.league')} AND g.season = ? AND g.week >= ? AND g.status = 'final'
        ORDER BY g.kickoff DESC`
     )
     .all(playerId, currentSeason(), startWeek()) as { ok: number }[];
@@ -106,7 +107,7 @@ function computeTrophy(id: TrophyId, season: number): { who: string; detail: str
       const r = db
         .prepare(
           `SELECT p.name, g.week, SUM(CASE WHEN k.side = g.winner THEN 1 ELSE 0 END) AS good, COUNT(*) AS finals
-           FROM players p JOIN games g ON g.season = ? AND g.week >= ? AND g.status = 'final'
+           FROM players p JOIN games g ON ${inLeague('g.league')} AND g.season = ? AND g.week >= ? AND g.status = 'final'
            LEFT JOIN picks k ON k.game_id = g.id AND k.player_id = p.id
            GROUP BY p.id, g.week ORDER BY good DESC, finals ASC LIMIT 1`
         )
@@ -118,7 +119,7 @@ function computeTrophy(id: TrophyId, season: number): { who: string; detail: str
         .prepare(
           `SELECT p.name, SUM(k.side = g.winner) AS good, COUNT(*) AS played
            FROM picks k JOIN games g ON g.id = k.game_id JOIN players p ON p.id = k.player_id
-           WHERE g.season = ? AND g.week >= ? AND g.status = 'final'
+           WHERE ${inLeague('g.league')} AND g.season = ? AND g.week >= ? AND g.status = 'final'
            GROUP BY p.id HAVING played >= 10 ORDER BY good * 1.0 / played DESC, played DESC LIMIT 1`
         )
         .get(...args) as { name: string; good: number; played: number } | undefined;
@@ -129,7 +130,7 @@ function computeTrophy(id: TrophyId, season: number): { who: string; detail: str
         .prepare(
           `SELECT p.name, k.side = g.winner AS ok FROM picks k
            JOIN games g ON g.id = k.game_id JOIN players p ON p.id = k.player_id
-           WHERE g.season = ? AND g.week >= ? AND g.status = 'final'
+           WHERE ${inLeague('g.league')} AND g.season = ? AND g.week >= ? AND g.status = 'final'
            ORDER BY p.id, g.kickoff, g.id`
         )
         .all(...args) as { name: string; ok: number }[];
@@ -148,7 +149,7 @@ function computeTrophy(id: TrophyId, season: number): { who: string; detail: str
           `WITH counts AS (
              SELECT k.game_id, SUM(k.side = 'away') AS a, SUM(k.side = 'home') AS h
              FROM picks k JOIN games g ON g.id = k.game_id
-             WHERE g.season = ? AND g.week >= ? AND g.status = 'final' GROUP BY k.game_id
+             WHERE ${inLeague('g.league')} AND g.season = ? AND g.week >= ? AND g.status = 'final' GROUP BY k.game_id
            )
            SELECT p.name, COUNT(*) AS n FROM picks k JOIN counts c ON c.game_id = k.game_id JOIN players p ON p.id = k.player_id
            WHERE (k.side = 'away' AND c.a < c.h) OR (k.side = 'home' AND c.h < c.a)
@@ -164,8 +165,8 @@ function computeTrophy(id: TrophyId, season: number): { who: string; detail: str
         .prepare(
           `SELECT p.name, t.name AS team, COUNT(*) AS n FROM picks k
            JOIN games g ON g.id = k.game_id JOIN players p ON p.id = k.player_id
-           JOIN teams t ON t.id = CASE k.side WHEN 'away' THEN g.away_id ELSE g.home_id END
-           WHERE g.season = ? AND g.week >= ? AND g.status = 'final' ${lostOnly}
+           JOIN teams t ON t.league = g.league AND t.id = CASE k.side WHEN 'away' THEN g.away_id ELSE g.home_id END
+           WHERE ${inLeague('g.league')} AND g.season = ? AND g.week >= ? AND g.status = 'final' ${lostOnly}
            GROUP BY p.id, t.id ORDER BY n DESC LIMIT 1`
         )
         .get(...args) as { name: string; team: string; n: number } | undefined;
@@ -177,7 +178,7 @@ function computeTrophy(id: TrophyId, season: number): { who: string; detail: str
         .prepare(
           `SELECT p.name, COUNT(*) AS n FROM picks k
            JOIN games g ON g.id = k.game_id JOIN players p ON p.id = k.player_id
-           WHERE g.season = ? AND g.week >= ? AND g.kickoff <= ?
+           WHERE ${inLeague('g.league')} AND g.season = ? AND g.week >= ? AND g.kickoff <= ?
              AND k.updated_at <= g.kickoff AND k.updated_at > g.kickoff - 15 * 60000
            GROUP BY p.id ORDER BY n DESC LIMIT 1`
         )
@@ -192,7 +193,7 @@ function computeTrophy(id: TrophyId, season: number): { who: string; detail: str
         .sort((a, b) => Math.abs(a.sbTotal - res.sbTotal!) - Math.abs(b.sbTotal - res.sbTotal!))[0];
       if (!best) return null;
       const name = (db.prepare('SELECT name FROM players WHERE id = ?').get(best.playerId) as { name: string }).name;
-      const team = (db.prepare('SELECT name FROM teams WHERE id = ?').get(res.sb) as { name: string } | undefined)?.name ?? '?';
+      const team = (db.prepare(`SELECT name FROM teams WHERE ${inLeague()} AND id = ?`).get(res.sb) as { name: string } | undefined)?.name ?? '?';
       const gap = Math.abs(best.sbTotal - res.sbTotal);
       return { who: name, detail: t.league.bonus.nostradamusDetail(team, best.sbTotal, gap) };
     }
@@ -224,7 +225,7 @@ export function liveProjection(): LiveProjection | null {
   const live = db
     .prepare(
       `SELECT id, week, playoff, away_score AS a, home_score AS h FROM games
-       WHERE season = ? AND week >= ? AND status = 'live'`
+       WHERE ${inLeague()} AND season = ? AND week >= ? AND status = 'live'`
     )
     .all(currentSeason(), startWeek()) as { id: string; week: number; playoff: number; a: number | null; h: number | null }[];
   if (!live.length) return null;
@@ -260,14 +261,14 @@ export function liveProjection(): LiveProjection | null {
 /** Latest week with at least one final game (since the start week). */
 export function latestRecapWeek(): number | null {
   const row = db
-    .prepare("SELECT MAX(week) AS w FROM games WHERE season = ? AND week >= ? AND status = 'final'")
+    .prepare(`SELECT MAX(week) AS w FROM games WHERE ${inLeague()} AND season = ? AND week >= ? AND status = 'final'`)
     .get(currentSeason(), startWeek()) as { w: number | null };
   return row.w;
 }
 
 export function recap(week: number): Recap {
   const counts = db
-    .prepare("SELECT COUNT(*) AS total, SUM(status = 'final') AS finals FROM games WHERE season = ? AND week = ?")
+    .prepare(`SELECT COUNT(*) AS total, SUM(status = 'final') AS finals FROM games WHERE ${inLeague()} AND season = ? AND week = ?`)
     .get(currentSeason(), week) as { total: number; finals: number | null };
   const season = new Map(standings().map((r) => [r.id, r]));
   const rows = standings(week).map((r) => ({ ...r, seasonPoints: season.get(r.id)!.points, seasonRank: season.get(r.id)!.rank }));
@@ -276,8 +277,8 @@ export function recap(week: number): Recap {
   const games = db
     .prepare(
       `SELECT g.id, g.winner, g.away_score AS a, g.home_score AS h, ta.name AS away, th.name AS home
-       FROM games g JOIN teams ta ON ta.id = g.away_id JOIN teams th ON th.id = g.home_id
-       WHERE g.season = ? AND g.week = ? AND g.status = 'final' AND g.winner IN ('away', 'home')`
+       FROM games g JOIN teams ta ON ta.league = g.league AND ta.id = g.away_id JOIN teams th ON th.league = g.league AND th.id = g.home_id
+       WHERE ${inLeague('g.league')} AND g.season = ? AND g.week = ? AND g.status = 'final' AND g.winner IN ('away', 'home')`
     )
     .all(currentSeason(), week) as { id: string; winner: 'away' | 'home'; a: number; h: number; away: string; home: string }[];
   const pickStmt = db.prepare('SELECT k.side, p.name FROM picks k JOIN players p ON p.id = k.player_id WHERE k.game_id = ?');

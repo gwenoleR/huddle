@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LeagueStandings } from '../../server/espn';
+import { leagueKey } from '../../server/league';
 
 vi.mock('../../server/league', async (orig) => {
   const o = await orig<typeof import('../../server/league')>();
@@ -64,7 +65,7 @@ afterEach(async () => {
 describe('NBA bonus', () => {
   it('waits for the end of the regular season and the play-in schedule, then freezes the top 10 of each conference', async () => {
     addGame({ week: 24, playoff: false, kickoff: NOW - DAY, status: 'scheduled' });
-    setMeta('first_playoff:2026', String(NOW + 2 * DAY)); // first play-in game
+    setMeta(leagueKey('first_playoff:2026'), String(NOW + 2 * DAY)); // first play-in game
     await bonus.bonusTick();
     expect(bonus.bonusField()).toBeNull(); // a regular-season game is still to come
     db.prepare("UPDATE games SET status = 'final', away_score = 100, home_score = 90, winner = 'away'").run();
@@ -79,9 +80,9 @@ describe('NBA bonus', () => {
   });
 
   it('picks: champions among the qualified teams, NBA champion among them, 4 to 7 games', async () => {
-    setMeta('first_playoff:2026', String(NOW + DAY));
+    setMeta(leagueKey('first_playoff:2026'), String(NOW + DAY));
     setMeta(
-      'bonus_field:2026',
+      leagueKey('bonus_field:2026'),
       JSON.stringify({ afc: ids.slice(0, 4).map((teamId, i) => ({ teamId, seed: i + 1 })), nfc: ids.slice(4).map((teamId, i) => ({ teamId, seed: i + 1 })) })
     );
     const res = await app.inject({ method: 'POST', url: '/api/login', payload: { playerId: pid('Bea'), pin: '1234' }, headers: { 'cf-connecting-ip': '10.9.9.9' } });
@@ -96,7 +97,7 @@ describe('NBA bonus', () => {
 
   it('results from the Finals: both teams are the conference champions, the winner and the number of games', async () => {
     setMeta(
-      'bonus_field:2026',
+      leagueKey('bonus_field:2026'),
       JSON.stringify({ afc: ids.slice(0, 4).map((teamId, i) => ({ teamId, seed: i + 1 })), nfc: ids.slice(4).map((teamId, i) => ({ teamId, seed: i + 1 })) })
     );
     vi.mocked(espn.fetchMonth).mockResolvedValue([]);
@@ -116,7 +117,7 @@ describe('NBA bonus', () => {
       title: true,
       ...o
     });
-    setMeta('first_day:2026', '2026-10-20');
+    setMeta(leagueKey('first_day:2026'), '2026-10-20');
     // Game 1 to 4 seen by an earlier sync, game 5 (series won) by a later one that only reads June.
     vi.mocked(espn.fetchMonth).mockResolvedValue([finals(1), finals(2), finals(3), finals(4)]);
     await sync.syncDays(['202605'], { select: false, now: NOW });
@@ -128,6 +129,6 @@ describe('NBA bonus', () => {
     await sync.syncDays(['202606'], { select: false, now: NOW });
     await bonus.bonusTick();
     expect(bonus.bonusResult()).toEqual({ afc: ids[1], nfc: ids[5], sb: ids[1], sbTotal: 5 });
-    expect(getMetaValue('season_over:2026')).toBe('1');
+    expect(getMetaValue(leagueKey('season_over:2026'))).toBe('1');
   });
 });

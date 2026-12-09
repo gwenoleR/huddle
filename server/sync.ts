@@ -6,7 +6,7 @@ import { DATA_DIR, currentSeason, gamesPerWeek, t } from './config';
 export type SyncStatus = Omit<SyncStatusDto, 'espn'>;
 import { db, getMeta, setMeta, transaction } from './db';
 import { seasonWeeks } from '../shared/leagues';
-import { espnLeague, league } from './league';
+import { espnLeague, inLeague, league, leagueId, leagueKey } from './league';
 import { fetchMonth, fetchTeams, fetchWeek, logoUrl, type EspnGame } from './espn';
 import { selectGames, usDay, weekOfDay, weekStart, winPct } from './selection';
 import { cached } from './espnCache';
@@ -22,11 +22,11 @@ const PAUSE_MS = Number(process.env.SYNC_PAUSE_MS ?? 300);
 export async function syncTeams() {
   const teams = await fetchTeams();
   const up = db.prepare(`
-    INSERT INTO teams (id, abbr, name, display_name, color, alt_color) VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET abbr = excluded.abbr, name = excluded.name, display_name = excluded.display_name,
+    INSERT INTO teams (league, id, abbr, name, display_name, color, alt_color) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(league, id) DO UPDATE SET abbr = excluded.abbr, name = excluded.name, display_name = excluded.display_name,
       color = excluded.color, alt_color = excluded.alt_color`);
   transaction(() => {
-    for (const t of teams) up.run(t.id, t.abbr, t.name, t.displayName, t.color, t.altColor);
+    for (const t of teams) up.run(leagueId(), t.id, t.abbr, t.name, t.displayName, t.color, t.altColor);
   });
 
   // Logos downloaded once and served by our server: phones don't depend on ESPN.
@@ -48,15 +48,15 @@ export async function syncTeams() {
 
 const upsertGame = () =>
   db.prepare(`
-    INSERT INTO games (id, season, week, kickoff, status, detail, period, playoff, away_id, home_id, away_score, home_score, winner, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO games (id, league, season, week, kickoff, status, detail, period, playoff, away_id, home_id, away_score, home_score, winner, updated_at)
+    VALUES (?, '${leagueId()}', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET week = excluded.week, kickoff = excluded.kickoff, status = excluded.status,
       detail = excluded.detail, period = excluded.period, playoff = excluded.playoff, away_id = excluded.away_id, home_id = excluded.home_id, away_score = excluded.away_score,
       home_score = excluded.home_score, winner = excluded.winner, updated_at = excluded.updated_at`);
 
 export async function syncWeek(week: number) {
   const games = await fetchWeek(currentSeason(), week);
-  const known = new Set((db.prepare('SELECT id FROM teams').all() as { id: string }[]).map((r) => r.id));
+  const known = new Set((db.prepare(`SELECT id FROM teams WHERE ${inLeague()}`).all() as { id: string }[]).map((r) => r.id));
   const valid = games.filter((g: EspnGame) => known.has(g.awayId) && known.has(g.homeId));
   const stmt = upsertGame();
   const now = Date.now();
@@ -92,7 +92,7 @@ export function monthsAround(now: number, season: number): string[] {
  */
 export async function syncDays(months: string[], { select, now = Date.now() }: { select: boolean; now?: number }) {
   const season = currentSeason(now);
-  const known = new Set((db.prepare('SELECT id FROM teams').all() as { id: string }[]).map((r) => r.id));
+  const known = new Set((db.prepare(`SELECT id FROM teams WHERE ${inLeague()}`).all() as { id: string }[]).map((r) => r.id));
   const games: EspnGame[] = [];
   for (const [i, m] of months.entries()) {
     if (i) await sleep(PAUSE_MS);
@@ -100,14 +100,14 @@ export async function syncDays(months: string[], { select, now = Date.now() }: {
   }
 
   // The title is decided (NBA Finals won): the season is over, its recap can say so.
-  if (games.some((g) => g.titleDecided)) setMeta(`season_over:${season}`, '1');
+  if (games.some((g) => g.titleDecided)) setMeta(leagueKey(`season_over:${season}`), '1');
   noteBonusDates(season, games);
 
   const regularDays = games.filter((g) => !g.playoff).map((g) => usDay(g.kickoff));
-  const stored = getMeta(`first_day:${season}`);
+  const stored = getMeta(leagueKey(`first_day:${season}`));
   const firstDay = [stored, ...(select ? regularDays : [])].filter((d): d is string => !!d).sort()[0];
   if (!firstDay) return 0;
-  if (firstDay !== stored) setMeta(`first_day:${season}`, firstDay);
+  if (firstDay !== stored) setMeta(leagueKey(`first_day:${season}`), firstDay);
 
   const byWeek = new Map<number, EspnGame[]>();
   for (const g of games) {
@@ -118,7 +118,7 @@ export async function syncDays(months: string[], { select, now = Date.now() }: {
   const perWeek = gamesPerWeek();
   for (const [week, list] of byWeek) {
     if (!perWeek) break; // every game: no selection
-    const key = `selection:${season}:${week}`;
+    const key = leagueKey(`selection:${season}:${week}`);
     if (!select || getMeta(key) || weekStart(week, firstDay) - now > 7 * DAY) continue; // chosen once, about a week ahead
     const open = list.filter((g) => g.status === 'scheduled' && g.kickoff > now);
     if (!open.length) continue;
@@ -132,7 +132,7 @@ export async function syncDays(months: string[], { select, now = Date.now() }: {
 
   // Every selected game, wherever it is now (a game moved to another night follows, even to another week).
   const selected = new Set(
-    (db.prepare("SELECT value FROM meta WHERE key LIKE ?").all(`selection:${season}:%`) as { value: string }[]).flatMap((r) => JSON.parse(r.value) as string[])
+    (db.prepare('SELECT value FROM meta WHERE key LIKE ?').all(leagueKey(`selection:${season}:%`)) as { value: string }[]).flatMap((r) => JSON.parse(r.value) as string[])
   );
   const chosen = [...byWeek.values()].flat().filter((g) => !perWeek || selected.has(g.id));
   const stmt = upsertGame();
@@ -166,7 +166,7 @@ export async function syncSeason() {
 function hotWeeks(now: number): number[] {
   const rows = db
     .prepare(
-      `SELECT DISTINCT week FROM games WHERE season = ? AND status IN ('scheduled', 'live')
+      `SELECT DISTINCT week FROM games WHERE ${inLeague()} AND season = ? AND status IN ('scheduled', 'live')
        AND kickoff <= ? AND kickoff >= ?`
     )
     .all(currentSeason(), now + 10 * 60_000, now - league.maxGameLength) as { week: number }[];
@@ -176,7 +176,7 @@ function hotWeeks(now: number): number[] {
 /** "Active" weeks: a game in the past 4 days or the next 8 days. */
 function activeWeeks(now: number): number[] {
   const rows = db
-    .prepare('SELECT DISTINCT week FROM games WHERE season = ? AND kickoff BETWEEN ? AND ?')
+    .prepare(`SELECT DISTINCT week FROM games WHERE ${inLeague()} AND season = ? AND kickoff BETWEEN ? AND ?`)
     .all(currentSeason(), now - 4 * 24 * HOUR, now + 8 * 24 * HOUR) as { week: number }[];
   return rows.map((r) => r.week);
 }
@@ -193,13 +193,13 @@ export function resetSyncClock() {
 }
 
 function recordStatus(ok: boolean, message: string) {
-  const games = (db.prepare('SELECT COUNT(*) AS n FROM games WHERE season = ?').get(currentSeason()) as { n: number }).n;
-  setMeta('sync_status', JSON.stringify({ at: Date.now(), ok, message, games }));
+  const games = (db.prepare(`SELECT COUNT(*) AS n FROM games WHERE ${inLeague()} AND season = ?`).get(currentSeason()) as { n: number }).n;
+  setMeta(leagueKey('sync_status'), JSON.stringify({ at: Date.now(), ok, message, games }));
 }
 
 export function syncStatus(): SyncStatus {
-  const raw = getMeta('sync_status');
-  const games = (db.prepare('SELECT COUNT(*) AS n FROM games WHERE season = ?').get(currentSeason()) as { n: number }).n;
+  const raw = getMeta(leagueKey('sync_status'));
+  const games = (db.prepare(`SELECT COUNT(*) AS n FROM games WHERE ${inLeague()} AND season = ?`).get(currentSeason()) as { n: number }).n;
   if (!raw) return { at: null, ok: false, message: t.sync.never, games };
   return { ...(JSON.parse(raw) as SyncStatus), games };
 }
@@ -269,16 +269,16 @@ export interface TitleSeries {
 }
 
 export function titleSeries(season = currentSeason()): TitleSeries | null {
-  const raw = getMeta(`title_series:${season}`);
+  const raw = getMeta(leagueKey(`title_series:${season}`));
   return raw ? (JSON.parse(raw) as TitleSeries) : null;
 }
 
 function noteBonusDates(season: number, games: EspnGame[]) {
   const playoffKickoffs = games.filter((g) => g.playoff).map((g) => g.kickoff);
   if (playoffKickoffs.length) {
-    const prev = Number(getMeta(`first_playoff:${season}`) ?? Infinity);
+    const prev = Number(getMeta(leagueKey(`first_playoff:${season}`)) ?? Infinity);
     const first = Math.min(prev, ...playoffKickoffs);
-    if (first !== prev) setMeta(`first_playoff:${season}`, String(first));
+    if (first !== prev) setMeta(leagueKey(`first_playoff:${season}`), String(first));
   }
   const title = games.filter((g) => g.title);
   if (!title.length) return;
@@ -290,14 +290,14 @@ function noteBonusDates(season: number, games: EspnGame[]) {
     played: [...new Set([...prev.played, ...title.filter((g) => g.status === 'final').map((g) => g.id)])],
     winner: decided ? (decided.winner === 'away' ? decided.awayId : decided.winner === 'home' ? decided.homeId : null) : prev.winner
   };
-  if (JSON.stringify(next) !== JSON.stringify(prev)) setMeta(`title_series:${season}`, JSON.stringify(next));
+  if (JSON.stringify(next) !== JSON.stringify(prev)) setMeta(leagueKey(`title_series:${season}`), JSON.stringify(next));
 }
 
 // ---------- Headline games: the admin's say ----------
 
 /** Every game of an app week at ESPN (calendar « days »), read from the months it spans (cached 10 min). */
 export async function weekGames(week: number, now = Date.now()): Promise<EspnGame[]> {
-  const firstDay = getMeta(`first_day:${currentSeason(now)}`);
+  const firstDay = getMeta(leagueKey(`first_day:${currentSeason(now)}`));
   if (!firstDay) return [];
   const start = weekStart(week, firstDay);
   const days = Array.from({ length: 7 }, (_, i) => usDay(start + i * DAY));
@@ -308,7 +308,7 @@ export async function weekGames(week: number, now = Date.now()): Promise<EspnGam
 }
 
 export function weekSelection(week: number, season = currentSeason()): string[] {
-  return JSON.parse(getMeta(`selection:${season}:${week}`) ?? '[]');
+  return JSON.parse(getMeta(leagueKey(`selection:${season}:${week}`)) ?? '[]');
 }
 
 export type SelectionChange = 'ok' | 'unknown' | 'started' | 'picked';
@@ -329,8 +329,8 @@ export async function changeSelection(week: number, gameId: string, chosen: bool
   } else {
     if (db.prepare('SELECT 1 FROM picks WHERE game_id = ?').get(gameId)) return 'picked';
     if (ids.includes(gameId)) ids.splice(ids.indexOf(gameId), 1);
-    db.prepare('DELETE FROM games WHERE id = ?').run(gameId);
+    db.prepare(`DELETE FROM games WHERE ${inLeague()} AND id = ?`).run(gameId);
   }
-  setMeta(`selection:${season}:${week}`, JSON.stringify(ids));
+  setMeta(leagueKey(`selection:${season}:${week}`), JSON.stringify(ids));
   return 'ok';
 }

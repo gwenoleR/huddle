@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { leagueKey } from '../../server/league';
 
 // As in prod after the import: the whole season counts, from week 1.
 // (Read when config.ts loads: must be set before importing the server.)
@@ -117,7 +118,7 @@ describe('dry-run import', () => {
     expect(importHistory(parseHistory(CSV), { dryRun: true })).toEqual({ games: 3, picks: 14, players: ['Bea', 'Audrey', 'Gwen', 'Bud', 'Max'] });
     expect((db.prepare('SELECT COUNT(*) AS n FROM picks').get() as { n: number }).n).toBe(0);
     expect(standings().find((r) => r.name === 'Gwen')!.points).toBe(73);
-    expect(getMetaValue('history_import:2026')).toBeUndefined();
+    expect(getMetaValue(leagueKey('history_import:2026'))).toBeUndefined();
   });
 
   it('errors are reported in dry runs too', () => {
@@ -133,7 +134,7 @@ describe('real import', () => {
   it('records the import date', () => {
     games();
     importHistory(parseHistory(CSV));
-    expect(JSON.parse(getMetaValue('history_import:2026')!)).toMatchObject({ games: 3, picks: 14 });
+    expect(JSON.parse(getMetaValue(leagueKey('history_import:2026'))!)).toMatchObject({ games: 3, picks: 14 });
   });
 });
 
@@ -144,7 +145,7 @@ describe('a full week against recorded ESPN data', () => {
     const teams = JSON.parse(readFileSync('tests/fixtures/espn/teams.json', 'utf8')).sports[0].leagues[0].teams;
     const fullName = new Map<string, string>();
     for (const { team: t } of teams) {
-      db.prepare('INSERT INTO teams (id, abbr, name, display_name) VALUES (?, ?, ?, ?)').run(t.id, t.abbreviation, t.name, t.displayName);
+      db.prepare("INSERT INTO teams (league, id, abbr, name, display_name) VALUES ('nfl', ?, ?, ?, ?)").run(t.id, t.abbreviation, t.name, t.displayName);
       fullName.set(String(t.id), t.displayName);
     }
     const events = JSON.parse(readFileSync('tests/fixtures/espn/scoreboard-final.json', 'utf8')).events;
@@ -154,8 +155,8 @@ describe('a full week against recorded ESPN data', () => {
       const away = c.find((x: { homeAway: string }) => x.homeAway === 'away');
       const home = c.find((x: { homeAway: string }) => x.homeAway === 'home');
       db.prepare(
-        `INSERT INTO games (id, season, week, kickoff, status, away_id, home_id, away_score, home_score, winner, updated_at)
-         VALUES (?, 2026, 8, ?, 'final', ?, ?, ?, ?, ?, 0)`
+        `INSERT INTO games (id, league, season, week, kickoff, status, away_id, home_id, away_score, home_score, winner, updated_at)
+         VALUES (?, 'nfl', 2026, 8, ?, 'final', ?, ?, ?, ?, ?, 0)`
       ).run(e.id, Date.parse(e.date), away.team.id, home.team.id, Number(away.score), Number(home.score), away.winner ? 'away' : 'home');
       // Bea always picks the winner, Gwen always the home team, Max skips every other game.
       const [awayName, homeName] = [fullName.get(String(away.team.id))!, fullName.get(String(home.team.id))!];

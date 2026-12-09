@@ -76,3 +76,31 @@ export function pickLeague(raw: string | undefined): LeagueId {
 export const LEAGUE_ID: LeagueId = pickLeague(process.env.LEAGUE);
 export const league: League = LEAGUES[LEAGUE_ID];
 export const espnLeague: EspnLeague = ESPN[LEAGUE_ID];
+
+/**
+ * The league the current request or sync works on. Rows of games, teams, bonus picks and season
+ * points carry their league, and so do the meta keys that belong to one: everything that reads or
+ * writes them goes through these helpers.
+ */
+export const leagueId = (): LeagueId => LEAGUE_ID;
+
+/** SQL condition on a league column. The id comes from LEAGUES (checked above), never from a request. */
+export const inLeague = (column = 'league') => `${column} = '${leagueId()}'`;
+
+/** Meta key of the current league (« nba:season_over:2026 »). */
+export const leagueKey = (key: string) => `${leagueId()}:${key}`;
+
+/** Meta keys that belong to a league, prefixed by leagueKey (the others are shared by the instance). */
+export const LEAGUE_META_KEYS = [
+  'bonus_field:',
+  'bonus_result:',
+  'bonus_settings',
+  'first_day:',
+  'first_playoff:',
+  'history_import:',
+  'season_over:',
+  'selection:',
+  'start_week:',
+  'sync_status',
+  'title_series:'
+];

@@ -31,6 +31,7 @@ process.env.SYNC = 'off';
 const { db, setMeta, setStartPoints } = await import('../server/db');
 const { schemaVersion } = await import('../server/schema');
 const { standings } = await import('../server/scoring');
+const { leagueKey } = await import('../server/league');
 
 const DAY = 24 * 3600_000;
 const TEAMS: [string, string, string][] = [
@@ -43,13 +44,13 @@ const TEAMS: [string, string, string][] = [
   ['8', 'DET', 'Lions'],
   ['6', 'DAL', 'Cowboys']
 ];
-const insertTeam = db.prepare('INSERT INTO teams (id, abbr, name, display_name, color, alt_color) VALUES (?, ?, ?, ?, ?, ?)');
+const insertTeam = db.prepare("INSERT INTO teams (league, id, abbr, name, display_name, color, alt_color) VALUES ('nfl', ?, ?, ?, ?, ?, ?)");
 for (const [id, abbr, name] of TEAMS) insertTeam.run(id, abbr, name, `${abbr} ${name}`, '003366', 'ffffff');
 
 const players = db.prepare('SELECT id, name FROM players ORDER BY id').all() as { id: number; name: string }[];
 const insertGame = db.prepare(
-  `INSERT INTO games (id, season, week, kickoff, status, detail, away_id, home_id, away_score, home_score, winner, updated_at)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+  `INSERT INTO games (id, league, season, week, kickoff, status, detail, away_id, home_id, away_score, home_score, winner, updated_at)
+   VALUES (?, 'nfl', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
 );
 const insertPick = db.prepare('INSERT INTO picks (player_id, game_id, side, updated_at) VALUES (?, ?, ?, ?)');
 
@@ -81,10 +82,10 @@ game(2026, 13, T2026 + 12 * 7 * DAY, null);
 // push subscriptions and settings: everything a real instance holds.
 setStartPoints(players[0].id, 5, 2025);
 for (const p of players)
-  db.prepare('INSERT INTO bonus_picks (player_id, season, afc, nfc, sb, sb_total, updated_at) VALUES (?, 2026, ?, ?, ?, ?, 0)').run(p.id, '2', '25', '2', 45);
+  db.prepare("INSERT INTO bonus_picks (player_id, league, season, afc, nfc, sb, sb_total, updated_at) VALUES (?, 'nfl', 2026, ?, ?, ?, ?, 0)").run(p.id, '2', '25', '2', 45);
 db.prepare('INSERT INTO sessions (token, player_id, expires_at) VALUES (?, ?, ?)').run('snapshot-session', players[0].id, Date.parse('2030-01-01'));
 db.prepare('INSERT INTO push_subscriptions (endpoint, player_id, p256dh, auth, created_at) VALUES (?, ?, ?, ?, 0)').run('https://push.example/snap', players[1].id, 'k', 'a');
-setMeta('bonus_settings', JSON.stringify({ enabled: true, points: { afc: 3, nfc: 3, sb: 5 }, reveal: 'wildcard' }));
+setMeta(leagueKey('bonus_settings'), JSON.stringify({ enabled: true, points: { afc: 3, nfc: 3, sb: 5 }, reveal: 'wildcard' }));
 
 const ranked = (season: number) => standings(undefined, season).map((r) => ({ name: r.name, points: r.points, rank: r.rank }));
 const expected = {

@@ -1,5 +1,6 @@
 /** Notifications: who gets what, and never twice. Actual sending is replaced by a test double. */
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { leagueKey } from '../../server/league';
 
 const sendNotification = vi.fn();
 vi.mock('web-push', () => ({
@@ -151,7 +152,7 @@ describe('end of week', () => {
 
 describe('end-of-season bonus', () => {
   const open = (lockIn: number) => {
-    setMeta('bonus_field:2026', JSON.stringify({ afc: [{ teamId: TEAMS.BUF.id, seed: 1 }], nfc: [{ teamId: TEAMS.SF.id, seed: 1 }] }));
+    setMeta(leagueKey('bonus_field:2026'), JSON.stringify({ afc: [{ teamId: TEAMS.BUF.id, seed: 1 }], nfc: [{ teamId: TEAMS.SF.id, seed: 1 }] }));
     addGame({ week: 19, kickoff: NOW + lockIn });
   };
 
@@ -176,7 +177,7 @@ describe('end-of-season bonus', () => {
   });
 
   it('nothing when the bonus is disabled', async () => {
-    setMeta('bonus_settings', JSON.stringify({ enabled: false, points: { afc: 3, nfc: 3, sb: 5 }, reveal: 'wildcard' }));
+    setMeta(leagueKey('bonus_settings'), JSON.stringify({ enabled: false, points: { afc: 3, nfc: 3, sb: 5 }, reveal: 'wildcard' }));
     open(HOUR);
     await notificationsTick(NOW);
     expect(sent().filter((n) => n.url === '/#/bonus')).toEqual([]);

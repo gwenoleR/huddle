@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { DATA_DIR, DB_FILE, currentSeason, seed } from './config';
 import { migrate } from './schema';
+import { inLeague, leagueId, leagueKey } from './league';
 
 mkdirSync(DATA_DIR, { recursive: true });
 
@@ -50,19 +51,19 @@ export function transaction<T>(fn: () => T): T {
 
 /** First week whose picks count for a season (1, unless taken over mid-season). */
 export function startWeek(season = currentSeason()): number {
-  return Number(getMeta(`start_week:${season}`) ?? 1);
+  return Number(getMeta(leagueKey(`start_week:${season}`)) ?? 1);
 }
 
 /** A player's starting points for a season (carried over from another site, or joining mid-season). */
 export function setStartPoints(playerId: number, points: number, season = currentSeason()) {
   db.prepare(
-    `INSERT INTO player_seasons (player_id, season, start_points) VALUES (?, ?, ?)
-     ON CONFLICT(player_id, season) DO UPDATE SET start_points = excluded.start_points`
-  ).run(playerId, season, points);
+    `INSERT INTO player_seasons (player_id, league, season, start_points) VALUES (?, ?, ?, ?)
+     ON CONFLICT(player_id, league, season) DO UPDATE SET start_points = excluded.start_points`
+  ).run(playerId, leagueId(), season, points);
 }
 
 /** Seasons that can be browsed: those with games in the database, plus always the current season. */
 export function knownSeasons(): number[] {
-  const rows = db.prepare('SELECT DISTINCT season FROM games').all() as { season: number }[];
+  const rows = db.prepare(`SELECT DISTINCT season FROM games WHERE ${inLeague()}`).all() as { season: number }[];
   return [...new Set([...rows.map((r) => r.season), currentSeason()])].sort((a, b) => b - a);
 }

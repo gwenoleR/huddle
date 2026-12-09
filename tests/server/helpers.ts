@@ -3,6 +3,7 @@
  * The database is in memory (see vitest.config.ts), one per test file.
  */
 import { db, setMeta } from '../../server/db';
+import { leagueId } from '../../server/league';
 import { clearEspnCache } from '../../server/espnCache';
 import { resetEspnStats } from '../../server/espn';
 
@@ -30,11 +31,11 @@ export function resetDb() {
   db.exec(`
     DELETE FROM picks; DELETE FROM bonus_picks; DELETE FROM games; DELETE FROM teams;
     DELETE FROM sessions; DELETE FROM push_subscriptions; DELETE FROM sent_notifications;
-    DELETE FROM meta WHERE key NOT LIKE 'vapid_%' AND key NOT LIKE 'start_week:%';
+    DELETE FROM meta WHERE key NOT LIKE 'vapid_%' AND key NOT LIKE '%:start_week:%';
     UPDATE players SET pin_hash = NULL, failed_attempts = 0, locked_until = 0;
   `);
-  const insert = db.prepare('INSERT INTO teams (id, abbr, name, display_name, color, alt_color) VALUES (?, ?, ?, ?, ?, ?)');
-  for (const [abbr, t] of Object.entries(TEAMS)) insert.run(t.id, abbr, t.name, `${abbr} ${t.name}`, '003366', 'ffffff');
+  const insert = db.prepare('INSERT INTO teams (league, id, abbr, name, display_name, color, alt_color) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  for (const [abbr, t] of Object.entries(TEAMS)) insert.run(leagueId(), t.id, abbr, t.name, `${abbr} ${t.name}`, '003366', 'ffffff');
 }
 
 export const pid = (name: string) => (db.prepare('SELECT id FROM players WHERE name = ?').get(name) as { id: number }).id;
@@ -65,9 +66,9 @@ export function addGame(o: GameOpts = {}): string {
   const [a, h] = o.score ?? [null, null];
   const winner = status === 'final' && a != null && h != null ? (a > h ? 'away' : h > a ? 'home' : 'tie') : null;
   db.prepare(
-    `INSERT INTO games (id, season, week, kickoff, status, detail, period, playoff, away_id, home_id, away_score, home_score, winner, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
-  ).run(id, o.season ?? 2026, o.week ?? 10, o.kickoff ?? NOW - DAY, status, o.detail ?? null, o.period ?? null, (o.playoff ?? (o.week ?? 10) >= 19) ? 1 : 0, TEAMS[o.away ?? 'BUF'].id, TEAMS[o.home ?? 'KC'].id, a, h, winner);
+    `INSERT INTO games (id, league, season, week, kickoff, status, detail, period, playoff, away_id, home_id, away_score, home_score, winner, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+  ).run(id, leagueId(), o.season ?? 2026, o.week ?? 10, o.kickoff ?? NOW - DAY, status, o.detail ?? null, o.period ?? null, (o.playoff ?? (o.week ?? 10) >= 19) ? 1 : 0, TEAMS[o.away ?? 'BUF'].id, TEAMS[o.home ?? 'KC'].id, a, h, winner);
   return id;
 }
 

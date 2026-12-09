@@ -8,6 +8,7 @@
  */
 import { currentSeason, t } from './config';
 import { db, setMeta, setStartPoints, transaction } from './db';
+import { inLeague, leagueKey } from './league';
 
 export interface HistoryLine {
   week: number;
@@ -81,7 +82,7 @@ export interface ImportResult {
  */
 export function importHistory(lines: HistoryLine[], { dryRun = false } = {}): ImportResult {
   const teams = new Map(
-    (db.prepare('SELECT id, display_name FROM teams').all() as { id: string; display_name: string }[]).map((t) => [t.display_name.toLowerCase(), t.id])
+    (db.prepare(`SELECT id, display_name FROM teams WHERE ${inLeague()}`).all() as { id: string; display_name: string }[]).map((t) => [t.display_name.toLowerCase(), t.id])
   );
   const players = db.prepare('SELECT id, name FROM players').all() as { id: number; name: string }[];
   const byInitials = new Map<string, { id: number; name: string }[]>();
@@ -89,7 +90,7 @@ export function importHistory(lines: HistoryLine[], { dryRun = false } = {}): Im
     const k = initials(p.name);
     byInitials.set(k, [...(byInitials.get(k) ?? []), p]);
   }
-  const gameStmt = db.prepare('SELECT id, kickoff, away_id, home_id FROM games WHERE season = ? AND week = ? AND away_id IN (?, ?) AND home_id IN (?, ?)');
+  const gameStmt = db.prepare(`SELECT id, kickoff, away_id, home_id FROM games WHERE ${inLeague()} AND season = ? AND week = ? AND away_id IN (?, ?) AND home_id IN (?, ?)`);
 
   const problems: string[] = [];
   const rows: { playerId: number; gameId: string; side: 'away' | 'home'; at: number }[] = [];
@@ -144,7 +145,7 @@ export function importHistory(lines: HistoryLine[], { dryRun = false } = {}): Im
     );
     for (const r of rows) ins.run(r.playerId, r.gameId, r.side, r.at);
     for (const p of usedPlayers.values()) setStartPoints(p.id, 0);
-    setMeta(`history_import:${currentSeason()}`, JSON.stringify({ at: Date.now(), games: seenGames.size, picks: rows.length }));
+    setMeta(leagueKey(`history_import:${currentSeason()}`), JSON.stringify({ at: Date.now(), games: seenGames.size, picks: rows.length }));
   });
   return result;
 }

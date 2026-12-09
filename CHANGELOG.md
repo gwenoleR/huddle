@@ -6,6 +6,12 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
 
 ## [Unreleased]
 
+### Changed
+- The database now records each game's, team's, bonus pick's and starting points' league, and the
+  settings that belong to a league (bonus, start week, headline games…) are kept per league: the
+  groundwork for running several leagues in one instance. Existing data is moved to the instance's
+  league on startup (migration 7); nothing changes on screen.
+
 ## [1.3.0] - 2026-12-09
 
 Huddle now runs NBA and NHL groups too: set `LEAGUE=nba` or `LEAGUE=nhl` on a new instance. Nothing

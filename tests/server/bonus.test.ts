@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LeagueStandings } from '../../server/espn';
+import { leagueKey } from '../../server/league';
 
 // NFL standings come from ESPN: replaced by a hand-made version.
 vi.mock('../../server/espn', async (orig) => ({ ...(await orig<typeof import('../../server/espn')>()), fetchStandings: vi.fn() }));
@@ -14,12 +15,12 @@ const FIELD = {
   afc: [BUF, KC, '33', '23', '10', '11', '13'].map((t, i) => ({ teamId: typeof t === 'string' ? t : t.id, seed: i + 1 })),
   nfc: [SF, PHI, '8', '6', '14', '15', '16'].map((t, i) => ({ teamId: typeof t === 'string' ? t : t.id, seed: i + 1 }))
 };
-const openField = () => setMeta('bonus_field:2026', JSON.stringify(FIELD));
+const openField = () => setMeta(leagueKey('bonus_field:2026'), JSON.stringify(FIELD));
 const settings = (s: Partial<ReturnType<typeof bonus.bonusSettings>>) => bonus.saveBonusSettings({ ...bonus.bonusSettings(), ...s });
 const choose = (name: string, afc: string, nfc: string, sb: string, sbTotal: number) =>
   bonus.saveBonusPick({ playerId: pid(name), afc, nfc, sb, sbTotal });
 const result = (r: Partial<ReturnType<typeof bonus.bonusResult>>) =>
-  setMeta('bonus_result:2026', JSON.stringify({ afc: null, nfc: null, sb: null, sbTotal: null, ...r }));
+  setMeta(leagueKey('bonus_result:2026'), JSON.stringify({ afc: null, nfc: null, sb: null, sbTotal: null, ...r }));
 
 beforeEach(() => {
   resetDb();
@@ -40,9 +41,9 @@ describe('settings', () => {
   });
 
   it('falls back to defaults if the settings are unreadable', () => {
-    setMeta('bonus_settings', '{not json');
+    setMeta(leagueKey('bonus_settings'), '{not json');
     expect(bonus.bonusSettings().points).toEqual({ afc: 3, nfc: 3, sb: 5 });
-    setMeta('bonus_settings', JSON.stringify({ enabled: true, reveal: 'whatever' }));
+    setMeta(leagueKey('bonus_settings'), JSON.stringify({ enabled: true, reveal: 'whatever' }));
     expect(bonus.bonusSettings()).toMatchObject({ reveal: 'wildcard', points: { afc: 3, nfc: 3, sb: 5 } });
   });
 });
