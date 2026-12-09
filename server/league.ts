@@ -11,8 +11,13 @@ export interface EspnLeague {
   logos: string;
   /** ESPN's season parameter for one of our seasons (named after the year they start). */
   season: (season: number) => number;
-  /** ESPN scoreboard query for one of our weeks. */
+  /** ESPN scoreboard query for one of our weeks (calendar « weeks »). */
   weekQuery: (season: number, week: number) => string;
+  /**
+   * Calendar « days »: the months (1 = January) of a season, in order from its start; ESPN gives
+   * a whole month in one call (dates=YYYYMM), date ranges being refused.
+   */
+  months?: number[];
 }
 
 /** ESPN: regular season = type 2, weeks 1–18; playoffs = type 3, weeks 1, 2, 3 and 5 (4 is the Pro Bowl). */

@@ -1,0 +1,349 @@
+{
+ "events": [
+  {
+   "id": "401910071",
+   "date": "2026-12-02T01:00Z",
+   "name": "New York Knicks at Chicago Bulls",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "competitors": [
+      {
+       "id": "4",
+       "homeAway": "home",
+       "team": {
+        "id": "4",
+        "abbreviation": "CHI",
+        "displayName": "Chicago Bulls"
+       },
+       "score": "123",
+       "winner": true,
+       "records": [
+        {
+         "name": "overall",
+         "abbreviation": "Game",
+         "type": "total",
+         "summary": "8-12"
+        },
+        {
+         "name": "Home",
+         "type": "home",
+         "summary": "4-6"
+        },
+        {
+         "name": "Road",
+         "type": "road",
+         "summary": "4-6"
+        }
+       ]
+      },
+      {
+       "id": "18",
+       "homeAway": "away",
+       "team": {
+        "id": "18",
+        "abbreviation": "NY",
+        "displayName": "New York Knicks"
+       },
+       "score": "117",
+       "winner": false,
+       "records": [
+        {
+         "name": "overall",
+         "abbreviation": "Game",
+         "type": "total",
+         "summary": "12-9"
+        },
+        {
+         "name": "Home",
+         "type": "home",
+         "summary": "7-5"
+        },
+        {
+         "name": "Road",
+         "type": "road",
+         "summary": "5-4"
+        }
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "NBC"
+       },
+       "lang": "en",
+       "region": "us"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910068",
+   "date": "2026-12-02T00:00Z",
+   "name": "Indiana Pacers at Cleveland Cavaliers",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "competitors": [
+      {
+       "id": "5",
+       "homeAway": "home",
+       "team": {
+        "id": "5",
+        "abbreviation": "CLE",
+        "displayName": "Cleveland Cavaliers"
+       },
+       "score": "107",
+       "winner": false,
+       "records": [
+        {
+         "name": "overall",
+         "abbreviation": "Game",
+         "type": "total",
+         "summary": "9-12"
+        },
+        {
+         "name": "Home",
+         "type": "home",
+         "summary": "7-5"
+        },
+        {
+         "name": "Road",
+         "type": "road",
+         "summary": "2-7"
+        }
+       ]
+      },
+      {
+       "id": "11",
+       "homeAway": "away",
+       "team": {
+        "id": "11",
+        "abbreviation": "IND",
+        "displayName": "Indiana Pacers"
+       },
+       "score": "124",
+       "winner": true,
+       "records": [
+        {
+         "name": "overall",
+         "abbreviation": "Game",
+         "type": "total",
+         "summary": "7-14"
+        },
+        {
+         "name": "Home",
+         "type": "home",
+         "summary": "3-7"
+        },
+        {
+         "name": "Road",
+         "type": "road",
+         "summary": "4-7"
+        }
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "DAZN CLE"
+       },
+       "lang": "en",
+       "region": "us"
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "DAZN IND"
+       },
+       "lang": "en",
+       "region": "us"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "999",
+   "date": "2026-12-02T00:00Z",
+   "name": "Indiana Pacers at Cleveland Cavaliers",
+   "season": {
+    "year": 2027,
+    "type": 1,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "competitors": [
+      {
+       "id": "5",
+       "homeAway": "home",
+       "team": {
+        "id": "5",
+        "abbreviation": "CLE",
+        "displayName": "Cleveland Cavaliers"
+       },
+       "score": "107",
+       "winner": false,
+       "records": [
+        {
+         "name": "overall",
+         "abbreviation": "Game",
+         "type": "total",
+         "summary": "9-12"
+        },
+        {
+         "name": "Home",
+         "type": "home",
+         "summary": "7-5"
+        },
+        {
+         "name": "Road",
+         "type": "road",
+         "summary": "2-7"
+        }
+       ]
+      },
+      {
+       "id": "11",
+       "homeAway": "away",
+       "team": {
+        "id": "11",
+        "abbreviation": "IND",
+        "displayName": "Indiana Pacers"
+       },
+       "score": "124",
+       "winner": true,
+       "records": [
+        {
+         "name": "overall",
+         "abbreviation": "Game",
+         "type": "total",
+         "summary": "7-14"
+        },
+        {
+         "name": "Home",
+         "type": "home",
+         "summary": "3-7"
+        },
+        {
+         "name": "Road",
+         "type": "road",
+         "summary": "4-7"
+        }
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "DAZN CLE"
+       },
+       "lang": "en",
+       "region": "us"
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "DAZN IND"
+       },
+       "lang": "en",
+       "region": "us"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

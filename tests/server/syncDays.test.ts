@@ -1,0 +1,113 @@
+/**
+ * Sync of a league played every night (calendar « days », as the NBA and NHL will be): ESPN read
+ * month by month, Monday–Sunday weeks, headline games chosen about a week ahead and then frozen.
+ * The league is simulated here (only the NFL exists in shared/leagues.ts for now).
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { EspnGame } from '../../server/espn';
+
+vi.mock('../../server/league', async (orig) => {
+  const o = await orig<typeof import('../../server/league')>();
+  return { ...o, league: { ...o.league, calendar: 'days' }, espnLeague: { ...o.espnLeague, months: [10, 11, 12, 1, 2, 3, 4, 5, 6] } };
+});
+vi.mock('../../server/espn', async (orig) => ({ ...(await orig<typeof import('../../server/espn')>()), fetchMonth: vi.fn() }));
+process.env.GAMES_PER_WEEK = '3';
+
+const espn = await import('../../server/espn');
+const sync = await import('../../server/sync');
+const { TEAMS, db, getMetaValue: getMeta, resetDb } = await import('./helpers');
+const fetchMonth = vi.mocked(espn.fetchMonth);
+
+const DAY = 24 * 3600_000;
+/** 1 am UTC: the evening before in New York. */
+const night = (day: string) => Date.parse(`${day}T01:00:00Z`) + DAY;
+const ids = Object.values(TEAMS).map((t) => t.id);
+let seq = 0;
+const game = (day: string, a: number, h: number, o: Partial<EspnGame> = {}): EspnGame => ({
+  id: `n${++seq}`,
+  week: 0,
+  kickoff: night(day),
+  status: 'scheduled',
+  detail: null,
+  awayId: ids[a],
+  homeId: ids[h],
+  awayScore: null,
+  homeScore: null,
+  winner: null,
+  period: null,
+  playoff: false,
+  awayRecord: '5-5',
+  homeRecord: '5-5',
+  nationalTv: false,
+  ...o
+});
+const stored = () => db.prepare('SELECT id, week FROM games ORDER BY kickoff, id').all() as { id: string; week: number }[];
+
+beforeEach(() => {
+  resetDb();
+  fetchMonth.mockReset();
+});
+
+describe('league played every night', () => {
+  it('the months of a season, and those around today for live scores', () => {
+    expect(sync.seasonMonths(2026)).toEqual(['202610', '202611', '202612', '202701', '202702', '202703', '202704', '202705', '202706']);
+    expect(sync.monthsAround(Date.parse('2026-12-01T15:00:00Z'), 2026)).toEqual(['202611', '202612']);
+    expect(sync.monthsAround(Date.parse('2026-12-15T15:00:00Z'), 2026)).toEqual(['202612']);
+    expect(sync.monthsAround(Date.parse('2026-08-15T15:00:00Z'), 2026)).toEqual([]);
+  });
+
+  it('weeks from the first regular-season game; a week gets its headline games about a week ahead, then they are frozen', async () => {
+    const opener = game('2026-10-20', 0, 1); // Tuesday: week 1
+    const week2 = [
+      game('2026-10-26', 2, 3, { awayRecord: '4-0', homeRecord: '4-0', nationalTv: true }),
+      game('2026-10-26', 4, 5, { awayRecord: '0-4', homeRecord: '1-3' }),
+      game('2026-10-27', 6, 7, { awayRecord: '3-1', homeRecord: '3-1' }),
+      game('2026-10-28', 0, 2, { awayRecord: '3-1', homeRecord: '4-0' }),
+      game('2026-10-29', 1, 3)
+    ];
+    const far = game('2026-11-20', 4, 6); // week 6: too far ahead
+    fetchMonth.mockImplementation(async (m) => (m === '202610' ? [opener, ...week2] : m === '202611' ? [far] : []));
+
+    const now = Date.parse('2026-10-18T12:00:00Z'); // two days before the opener, week 2 in 8 days
+    await sync.syncDays(sync.seasonMonths(2026), { select: true, now });
+    expect(getMeta('first_day:2026')).toBe('2026-10-20');
+    expect(stored()).toEqual([{ id: opener.id, week: 1 }]); // week 2 starts in 8 days: not chosen yet
+
+    const later = Date.parse('2026-10-19T12:00:00Z'); // week 2 starts in 7 days
+    await sync.syncDays(sync.seasonMonths(2026), { select: true, now: later });
+    const w2 = stored().filter((g) => g.week === 2).map((g) => g.id);
+    expect(w2).toHaveLength(3); // GAMES_PER_WEEK
+    expect(w2).toContain(week2[0].id); // unbeaten teams on national TV
+    expect(w2).not.toContain(week2[1].id); // the worst game of the week
+    expect(stored().some((g) => g.id === far.id)).toBe(false);
+
+    // Records change: the selection doesn't (picks may already be made).
+    week2[1].awayRecord = week2[1].homeRecord = '9-0';
+    await sync.syncDays(sync.seasonMonths(2026), { select: true, now: later + DAY });
+    expect(stored().filter((g) => g.week === 2).map((g) => g.id)).toEqual(w2);
+  });
+
+  it('live syncs update the chosen games and choose nothing; a moved game follows', async () => {
+    const a = game('2026-10-20', 0, 1);
+    const b = game('2026-10-21', 2, 3);
+    fetchMonth.mockResolvedValue([a, b]);
+    await sync.syncDays(['202610'], { select: true, now: Date.parse('2026-10-19T12:00:00Z') });
+    expect(stored().map((g) => g.id)).toEqual([a.id, b.id]);
+
+    const c = game('2026-10-22', 4, 5); // not chosen
+    fetchMonth.mockResolvedValue([{ ...a, status: 'final', awayScore: 101, homeScore: 99, winner: 'away' }, { ...b, kickoff: night('2026-10-27') }, c]);
+    await sync.syncDays(['202610'], { select: false, now: Date.parse('2026-10-21T12:00:00Z') });
+    expect(db.prepare('SELECT status, winner FROM games WHERE id = ?').get(a.id)).toEqual({ status: 'final', winner: 'away' });
+    expect(stored().find((g) => g.id === b.id)!.week).toBe(2); // postponed to the next week
+    expect(stored().some((g) => g.id === c.id)).toBe(false);
+  });
+
+  it('playoff games keep their flag; a week already under way only offers games not started', async () => {
+    const started = game('2026-10-20', 0, 1, { status: 'final', awayScore: 1, homeScore: 0, winner: 'away' });
+    const tonight = game('2026-10-22', 2, 3, { playoff: true });
+    fetchMonth.mockResolvedValue([started, tonight]);
+    await sync.syncDays(['202610'], { select: true, now: Date.parse('2026-10-22T12:00:00Z') });
+    expect(stored()).toEqual([{ id: tonight.id, week: 1 }]);
+    expect(db.prepare('SELECT playoff FROM games WHERE id = ?').get(tonight.id)).toEqual({ playoff: 1 });
+  });
+});

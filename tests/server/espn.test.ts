@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { espnStats, fetchLive, fetchPreview, fetchStandings, fetchTeams, fetchWeek, resetEspnStats } from '../../server/espn';
+import { espnStats, fetchLive, fetchMonth, fetchPreview, fetchStandings, fetchTeams, fetchWeek, resetEspnStats } from '../../server/espn';
 import { nflFromAppWeek as fromAppWeek, nflToAppWeek as toAppWeek } from '../../server/league';
 
 const fixture = (name: string) => JSON.parse(readFileSync(`tests/fixtures/espn/${name}.json`, 'utf8'));
@@ -262,6 +262,17 @@ describe('during and after the game', () => {
     const po = await fetchLive('x', true);
     expect(po.length).toBe(4500);
     expect(po.winProb.at(-1)!.t).toBe(3600 + 600);
+  });
+});
+
+describe('a month of games (leagues played every night)', () => {
+  it('one call per month; records and national TV kept for the selection; preseason left out', async () => {
+    serve(fixture('nba-month'));
+    const games = await fetchMonth('202612');
+    expect(calls[0]).toContain('/scoreboard?dates=202612&limit=1000');
+    expect(games.map((g) => g.id)).toEqual(['401910071', '401910068']); // 999 = preseason
+    expect(games[0]).toMatchObject({ status: 'final', awayScore: 117, homeScore: 123, winner: 'home', playoff: false, awayRecord: '12-9', homeRecord: '8-12', nationalTv: true });
+    expect(games[1]).toMatchObject({ nationalTv: false, awayRecord: '7-14', homeRecord: '9-12' });
   });
 });
 

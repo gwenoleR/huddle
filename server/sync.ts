@@ -1,13 +1,14 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { SyncStatusDto } from '../shared/api';
-import { DATA_DIR, currentSeason, t } from './config';
+import { DATA_DIR, GAMES_PER_WEEK, currentSeason, t } from './config';
 
 export type SyncStatus = Omit<SyncStatusDto, 'espn'>;
 import { db, getMeta, setMeta, transaction } from './db';
 import { seasonWeeks } from '../shared/leagues';
-import { league } from './league';
-import { fetchTeams, fetchWeek, logoUrl, type EspnGame } from './espn';
+import { espnLeague, league } from './league';
+import { fetchMonth, fetchTeams, fetchWeek, logoUrl, type EspnGame } from './espn';
+import { selectGames, usDay, weekOfDay, weekStart, winPct } from './selection';
 
 const LOGO_DIR = path.join(DATA_DIR, 'logos');
 export { LOGO_DIR };
@@ -65,7 +66,79 @@ export async function syncWeek(week: number) {
   return valid.length;
 }
 
+// ---------- Calendar « days » (NBA, NHL): months, Monday–Sunday weeks, headline games ----------
+
+const DAY = 24 * HOUR;
+
+/** « 202612 » for each month of a season (named after its start year: October 2026 → June 2027). */
+export function seasonMonths(season: number): string[] {
+  const months = espnLeague.months ?? [];
+  return months.map((m) => `${m >= months[0] ? season : season + 1}${String(m).padStart(2, '0')}`);
+}
+
+/** Months to read for live scores: today's and yesterday's (US dates), if they belong to the season. */
+export function monthsAround(now: number, season: number): string[] {
+  const all = seasonMonths(season);
+  const mine = [usDay(now - DAY), usDay(now)].map((d) => d.slice(0, 7).replace('-', ''));
+  return all.filter((m) => mine.includes(m));
+}
+
+/**
+ * Reads months of games from ESPN and keeps the headline games of each week. A week's selection
+ * is made once, about a week before it starts (`select`: the daily full sync), among its games
+ * not started yet, then frozen (meta selection:<season>:<week>); later syncs only update those
+ * games. Week 1 is the week of the first regular-season game (meta first_day:<season>).
+ */
+export async function syncDays(months: string[], { select, now = Date.now() }: { select: boolean; now?: number }) {
+  const season = currentSeason(now);
+  const known = new Set((db.prepare('SELECT id FROM teams').all() as { id: string }[]).map((r) => r.id));
+  const games: EspnGame[] = [];
+  for (const [i, m] of months.entries()) {
+    if (i) await sleep(PAUSE_MS);
+    games.push(...(await fetchMonth(m)).filter((g) => known.has(g.awayId) && known.has(g.homeId)));
+  }
+
+  const regularDays = games.filter((g) => !g.playoff).map((g) => usDay(g.kickoff));
+  const stored = getMeta(`first_day:${season}`);
+  const firstDay = [stored, ...(select ? regularDays : [])].filter((d): d is string => !!d).sort()[0];
+  if (!firstDay) return 0;
+  if (firstDay !== stored) setMeta(`first_day:${season}`, firstDay);
+
+  const byWeek = new Map<number, EspnGame[]>();
+  for (const g of games) {
+    const week = weekOfDay(usDay(g.kickoff), firstDay);
+    if (week >= 1) byWeek.set(week, [...(byWeek.get(week) ?? []), { ...g, week }]);
+  }
+
+  for (const [week, list] of byWeek) {
+    const key = `selection:${season}:${week}`;
+    if (!select || getMeta(key) || weekStart(week, firstDay) - now > 7 * DAY) continue; // chosen once, about a week ahead
+    const open = list.filter((g) => g.status === 'scheduled' && g.kickoff > now);
+    if (!open.length) continue;
+    const ids = selectGames(
+      open.map((g) => ({ ...g, awayPct: winPct(g.awayRecord), homePct: winPct(g.homeRecord), nationalTv: !!g.nationalTv })),
+      GAMES_PER_WEEK
+    );
+    setMeta(key, JSON.stringify(ids));
+    console.log(`[sync] week ${week}: ${ids.length} headline games chosen among ${open.length}`);
+  }
+
+  // Every selected game, wherever it is now (a game moved to another night follows, even to another week).
+  const selected = new Set(
+    (db.prepare("SELECT value FROM meta WHERE key LIKE ?").all(`selection:${season}:%`) as { value: string }[]).flatMap((r) => JSON.parse(r.value) as string[])
+  );
+  const chosen = [...byWeek.values()].flat().filter((g) => selected.has(g.id));
+  const stmt = upsertGame();
+  transaction(() => {
+    for (const g of chosen)
+      stmt.run(g.id, season, g.week, g.kickoff, g.status, g.detail, g.period, g.playoff ? 1 : 0, g.awayId, g.homeId, g.awayScore, g.homeScore, g.winner, now);
+  });
+  const total = chosen.length;
+  return total;
+}
+
 export async function syncSeason() {
+  if (league.calendar === 'days') return syncDays(seasonMonths(currentSeason()), { select: true });
   let total = 0;
   const errors: string[] = [];
   for (const w of seasonWeeks(league)) {
@@ -156,12 +229,14 @@ export function syncTick(now = Date.now()) {
     if (now - lastFull >= 24 * HOUR || currentSeason(now) !== lastSeason) return fullSync(now);
     const hot = hotWeeks(now);
     if (hot.length && now - lastFast >= 2 * 60_000) {
-      for (const w of hot) await syncWeek(w);
+      if (league.calendar === 'days') await syncDays(monthsAround(now, currentSeason(now)), { select: false, now });
+      else for (const w of hot) await syncWeek(w);
       lastFast = now;
       return;
     }
     if (now - lastHourly >= HOUR) {
-      for (const w of activeWeeks(now)) await syncWeek(w);
+      if (league.calendar === 'days') await syncDays(monthsAround(now, currentSeason(now)), { select: false, now });
+      else for (const w of activeWeeks(now)) await syncWeek(w);
       lastHourly = now;
     }
   });

@@ -109,6 +109,10 @@ export interface EspnGame {
   period: number | null;
   /** Playoff game (ESPN season type 3; for the NFL, also known from the week). */
   playoff: boolean;
+  /** Calendar « days »: what the headline-game selection looks at (records before the game, national TV). */
+  awayRecord?: string | null;
+  homeRecord?: string | null;
+  nationalTv?: boolean;
 }
 
 export function logoUrl(abbr: string, dark = false) {
@@ -127,6 +131,26 @@ export async function fetchTeams(): Promise<EspnTeam[]> {
   }));
 }
 
+
+/**
+ * Calendar « days »: every regular-season and playoff game of a month (« 202612 »), week to be set
+ * by the caller (0 here). Preseason and exhibition games are left out.
+ */
+export async function fetchMonth(month: string): Promise<EspnGame[]> {
+  const d = await getJson(`${BASE}/scoreboard?dates=${month}&limit=1000`);
+  return (d.events ?? [])
+    .filter((e: any) => [2, 3].includes(Number(e.season?.type)))
+    .map((e: any) => {
+      const g = parseEvent(e, 0);
+      if (!g) return null;
+      const c = e.competitions[0];
+      const record = (side: string) =>
+        (c.competitors.find((x: any) => x.homeAway === side)?.records ?? []).find((r: any) => r.type === 'total' || r.name === 'overall')?.summary ?? null;
+      const nationalTv = (c.geoBroadcasts ?? []).some((b: any) => b.market?.type === 'National');
+      return { ...g, awayRecord: record('away'), homeRecord: record('home'), nationalTv };
+    })
+    .filter(Boolean) as EspnGame[];
+}
 
 export async function fetchWeek(season: number, appWeek: number): Promise<EspnGame[]> {
   const d = await getJson(`${BASE}/scoreboard?${espnLeague.weekQuery(season, appWeek)}`);

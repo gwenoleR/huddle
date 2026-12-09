@@ -3,8 +3,10 @@
  * One instance runs one league (LEAGUE, NFL by default). Shared by the server and the app,
  * so nothing here talks to ESPN: the ESPN side lives in server/league.ts.
  *
- * The app counts in weeks: regular season 1 to lastRegularWeek, then one week per playoff round
- * up to finalWeek (the title game).
+ * The app counts in weeks. NFL (calendar « weeks »): ESPN's own weeks, regular season 1 to
+ * lastRegularWeek, then one week per playoff round up to finalWeek (the title game). Leagues that
+ * play every night (calendar « days »: NBA, NHL) get Monday–Sunday weeks numbered from the first
+ * regular-season game, and only a selection of headline games in each (server/selection.ts).
  */
 export type LeagueId = 'nfl';
 
@@ -12,6 +14,7 @@ export interface League {
   id: LeagueId;
   /** Short name shown in the app (« NFL »). */
   name: string;
+  calendar: 'weeks' | 'days';
   lastRegularWeek: number;
   firstPlayoffWeek: number;
   /** Week of the conference finals (the title game's two teams are decided there). */
@@ -41,6 +44,7 @@ export const LEAGUES: Record<LeagueId, League> = {
   nfl: {
     id: 'nfl',
     name: 'NFL',
+    calendar: 'weeks',
     lastRegularWeek: 18,
     firstPlayoffWeek: 19,
     semiFinalWeek: 21,
