@@ -20,6 +20,10 @@ const PLAYOFF_WEEKS: Record<number, { short: string; long: string }> = {
 };
 
 export const nfl = {
+  /** Standings: how the playoff field is made. */
+  raceHelp:
+    'In each conference, 7 teams make the playoffs: the 4 division winners (seeds 1 to 4) and the 3 best of the rest (wild cards). The 1 seed gets a first-round bye.',
+
   /** App weeks: 1 to 18 = regular season, then 19 Wild Card, 20 Div., 21 Conf., 22 Super Bowl. */
   weekLabel: (week: number, long = false) => {
     const w = PLAYOFF_WEEKS[week];

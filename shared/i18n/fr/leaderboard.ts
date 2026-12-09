@@ -5,7 +5,6 @@ export const leaderboard = {
   title: 'Classement',
   tabsLabel: 'Quel classement',
   tabBand: 'La bande',
-  tabNfl: 'NFL',
   scopeSeason: 'Saison',
   scopeWeek: 'Semaine',
 

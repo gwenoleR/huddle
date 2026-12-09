@@ -354,7 +354,10 @@ describe('on-demand ESPN data', () => {
         { abbr: 'AFC', divisions: [{ name: 'AFC East', teams: [team(TEAMS.KC.id, 3, 1), team(TEAMS.BUF.id, 1, 2), team('999', 9, 3)] }] }
       ]
     });
-    const s = (await get('/api/nfl/standings', await login('Bea'))).json();
+    const bea = await login('Bea');
+    const s = (await get('/api/league/standings', bea)).json();
+    // Former address, for an app not yet updated: same answer.
+    expect((await get('/api/nfl/standings', bea)).json()).toEqual(s);
     expect(s.conferences[0].divisions[0].teams).toHaveLength(2); // unknown team ignored
     expect(s.conferences[0].seeds.map((t: any) => [t.team.abbr, t.seed, t.division])).toEqual([
       ['BUF', 1, 'AFC East'],

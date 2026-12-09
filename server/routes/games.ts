@@ -10,7 +10,7 @@ import { FOREVER, cached } from '../espnCache';
 import { pointsFor } from '../scoring';
 import { type GameRow, gamesDto, isLocked } from './dto';
 import { requireAuth } from './guards';
-import { nflStandings, standingOf } from './nfl';
+import { leagueStandings, standingOf } from './league';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -82,7 +82,7 @@ export async function gamesRoutes(app: FastifyInstance) {
       return reply.code(502).send({ error: t.api.previewUnavailable });
     }
     // The standings position is a bonus: if ESPN doesn't respond, the preview is shown without it.
-    const s = await nflStandings().catch(() => null);
+    const s = await leagueStandings().catch(() => null);
     return { ...data, standing: s ? { away: standingOf(s, game.away_id), home: standingOf(s, game.home_id) } : null };
   });
 

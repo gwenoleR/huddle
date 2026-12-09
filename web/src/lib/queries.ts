@@ -30,7 +30,7 @@ export const keys = {
   season: ['season'] as const,
   seasonOf: (season?: number) => ['season', season ?? 'current'] as const,
   recap: (week?: number) => ['recap', week ?? 'last'] as const,
-  nflStandings: ['nfl-standings'] as const,
+  leagueStandings: ['league-standings'] as const,
   team: (abbr: string) => ['team', abbr.toUpperCase()] as const
 };
 

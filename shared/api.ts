@@ -151,7 +151,7 @@ export interface TeamStandingDto {
   clinch: 'in' | 'out' | null;
 }
 
-export interface NflTeamRow {
+export interface LeagueTeamRow {
   teamId: string;
   team: TeamDto;
   record: string;
@@ -163,9 +163,9 @@ export interface NflTeamRow {
   clinch: 'in' | 'out' | null;
 }
 
-export interface NflStandingsDto {
+export interface LeagueStandingsDto {
   season: number;
-  conferences: { abbr: string; divisions: { name: string; teams: NflTeamRow[] }[]; seeds: (NflTeamRow & { division: string })[] }[];
+  conferences: { abbr: string; divisions: { name: string; teams: LeagueTeamRow[] }[]; seeds: (LeagueTeamRow & { division: string })[] }[];
 }
 
 export interface LiveDto {

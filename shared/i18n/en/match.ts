@@ -45,7 +45,7 @@ export const match = {
   colVenue: 'Home / Away',
   atHome: 'home',
   onTheRoad: 'away',
-  seeNflStandings: 'See NFL standings',
+  seeLeagueStandings: 'See NFL standings',
   recordHelp: 'Record is wins-losses. Form runs from oldest to most recent.',
   /** Tooltip of a game in the form: "Win vs KC 24-17", "Loss at BUF 10-31". */
   formGame: (result: 'W' | 'L' | 'T', home: boolean, opponent: string, score: string) =>

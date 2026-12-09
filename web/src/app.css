@@ -968,44 +968,44 @@ html.short-webview .login {
 }
 
 /* NFL standings */
-.nfl-card {
+.lg-card {
   padding: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-.nfl-title {
+.lg-title {
   margin: 0;
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 800;
 }
-.nfl-div-head {
+.lg-div-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
 }
-.nfl-list {
+.lg-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
 }
-.nfl-list li + li .nfl-row {
+.lg-list li + li .lg-row {
   border-top: 1px solid var(--surface-200);
 }
-.nfl-row {
+.lg-row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding: 8px 0;
 }
-.nfl-row img {
+.lg-row img {
   flex: none;
   object-fit: contain;
 }
-.nfl-rank {
+.lg-rank {
   flex: none;
   width: 18px;
   text-align: center;
@@ -1014,7 +1014,7 @@ html.short-webview .login {
   font-size: 17px;
   color: var(--ink-muted);
 }
-.nfl-name {
+.lg-name {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -1022,19 +1022,19 @@ html.short-webview .login {
   gap: 1px;
   font-size: 15px;
 }
-.nfl-name > * {
+.lg-name > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.nfl-rec {
+.lg-rec {
   flex: none;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 17px;
   font-variant-numeric: tabular-nums;
 }
-.nfl-cols {
+.lg-cols {
   flex: none;
   display: grid;
   grid-template-columns: 52px 34px 38px;
@@ -1043,16 +1043,16 @@ html.short-webview .login {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.nfl-plus {
+.lg-plus {
   color: var(--correct);
 }
-.nfl-minus {
+.lg-minus {
   color: var(--wrong);
 }
-.nfl-out {
+.lg-out {
   opacity: 0.6;
 }
-.nfl-cut {
+.lg-cut {
   margin: 4px 0;
   padding: 4px 0;
   border-top: 2px dashed var(--brand);
@@ -1063,7 +1063,7 @@ html.short-webview .login {
   letter-spacing: 0.4px;
   opacity: 1;
 }
-.nfl-out .nfl-cut {
+.lg-out .lg-cut {
   opacity: 1;
 }
 .preview-standing {
@@ -1187,7 +1187,7 @@ html.short-webview .login {
   text-underline-offset: 3px;
   text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
 }
-button.nfl-row {
+button.lg-row {
   width: 100%;
   border: 0;
   border-radius: 0;
@@ -1197,7 +1197,7 @@ button.nfl-row {
   text-align: left;
   cursor: pointer;
 }
-.nfl-list li + li button.nfl-row {
+.lg-list li + li button.lg-row {
   border-top: 1px solid var(--surface-200);
 }
 

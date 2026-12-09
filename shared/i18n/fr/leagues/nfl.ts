@@ -19,6 +19,10 @@ const PLAYOFF_WEEKS: Record<number, { short: string; long: string }> = {
 };
 
 export const nfl = {
+  /** Standings: how the playoff field is made. */
+  raceHelp:
+    'Par conférence, 7 équipes vont en playoffs : les 4 vainqueurs de division (têtes de série 1 à 4) et les 3 meilleures autres (wild cards). La tête de série 1 est exemptée du premier tour.',
+
   /** App weeks: 1 to 18 = regular season, then 19 Wild Card, 20 Div., 21 Conf., 22 Super Bowl. */
   weekLabel: (week: number, long = false) => {
     const w = PLAYOFF_WEEKS[week];

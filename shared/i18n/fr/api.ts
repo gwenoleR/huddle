@@ -32,7 +32,7 @@ export const api = {
   // Leaderboards
   unknownSeason: 'Saison inconnue.',
   noFinishedGame: 'Pas encore de match terminé.',
-  nflStandingsUnavailable: 'Le classement NFL ne répond pas pour le moment.',
+  standingsUnavailable: 'Le classement NFL ne répond pas pour le moment.',
   teamNotFound: 'Équipe introuvable.',
 
   // End-of-season bonus

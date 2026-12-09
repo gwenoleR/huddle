@@ -6,7 +6,7 @@ import { dayLabel, timeLabel } from '../lib/format';
 import { BackLink, Loading } from './shared';
 import { keys } from '../lib/queries';
 import { useBonus } from '../lib/data';
-import { t } from '../lib/i18n';
+import { league, t } from '../lib/i18n';
 
 /** End-of-season bonus: rules, picks (before the Wild Card round), then reveal and results. */
 export function Bonus({ me, theme, notify }: { me: Me; theme: 'dark' | 'light'; notify: (m: string) => void }) {
@@ -73,11 +73,11 @@ export function Bonus({ me, theme, notify }: { me: Me; theme: 'dark' | 'light'; 
         {d.phase !== 'off' && (
           <section className="card card-pad bonus-rules">
             <div className="bonus-rule">
-              <span>{t.bonus.champion('AFC')}</span>
+              <span>{t.bonus.champion(league.conferences[0])}</span>
               <b>{t.bonus.points(d.points.afc)}</b>
             </div>
             <div className="bonus-rule">
-              <span>{t.bonus.champion('NFC')}</span>
+              <span>{t.bonus.champion(league.conferences[1])}</span>
               <b>{t.bonus.points(d.points.nfc)}</b>
             </div>
             <div className="bonus-rule">
@@ -161,7 +161,7 @@ export function Bonus({ me, theme, notify }: { me: Me; theme: 'dark' | 'light'; 
                 type="number"
                 inputMode="numeric"
                 min={0}
-                max={200}
+                max={league.titleTotalMax}
                 placeholder={t.bonus.totalPlaceholder}
                 value={total}
                 onChange={(e) => setTotal(e.target.value.replace(/\D/g, '').slice(0, 3))}
@@ -184,11 +184,11 @@ export function Bonus({ me, theme, notify }: { me: Me; theme: 'dark' | 'light'; 
                   {t.bonus.resultsTitle}
                 </span>
                 <div className="bonus-rule">
-                  <span>{t.bonus.champion('AFC')}</span>
+                  <span>{t.bonus.champion(league.conferences[0])}</span>
                   <b>{d.result.afc?.name ?? t.bonus.pending}</b>
                 </div>
                 <div className="bonus-rule">
-                  <span>{t.bonus.champion('NFC')}</span>
+                  <span>{t.bonus.champion(league.conferences[1])}</span>
                   <b>{d.result.nfc?.name ?? t.bonus.pending}</b>
                 </div>
                 <div className="bonus-rule">
@@ -238,11 +238,11 @@ function PickLine({ pick, result }: { pick: BonusPickDto; result: BonusDto['resu
   return (
     <div className="bonus-line small">
       <span className={cls(pick.afc, result.afc)}>
-        {t.bonus.pickLine('AFC', pick.afc?.name ?? '')}
+        {t.bonus.pickLine(league.conferences[0], pick.afc?.name ?? '')}
         {mark(pick.afc, result.afc)}
       </span>
       <span className={cls(pick.nfc, result.nfc)}>
-        {t.bonus.pickLine('NFC', pick.nfc?.name ?? '')}
+        {t.bonus.pickLine(league.conferences[1], pick.nfc?.name ?? '')}
         {mark(pick.nfc, result.nfc)}
       </span>
       <span className={cls(pick.sb, result.sb)}>

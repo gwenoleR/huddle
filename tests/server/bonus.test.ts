@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { NflStandings } from '../../server/espn';
+import type { LeagueStandings } from '../../server/espn';
 
 // NFL standings come from ESPN: replaced by a hand-made version.
 vi.mock('../../server/espn', async (orig) => ({ ...(await orig<typeof import('../../server/espn')>()), fetchStandings: vi.fn() }));
@@ -164,7 +164,7 @@ describe('points and tiebreak', () => {
 
 describe('tick: playoff field and champions', () => {
   /** Hand-made ESPN standings: n seeds per conference. */
-  const espnStandings = (afcSeeds = 7, nfcSeeds = 7): NflStandings => ({
+  const espnStandings = (afcSeeds = 7, nfcSeeds = 7): LeagueStandings => ({
     conferences: (['AFC', 'NFC'] as const).map((abbr) => ({
       abbr,
       divisions: [

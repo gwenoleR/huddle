@@ -1,4 +1,5 @@
 /** End-of-season bonus: players' picks and admin settings. */
+import { league } from '../league';
 import type { FastifyInstance } from 'fastify';
 import type { BonusDto, BonusPickDto, BonusSettingsDto, OkDto, Replies } from '../../shared/api';
 import {
@@ -74,7 +75,7 @@ export async function bonusRoutes(app: FastifyInstance) {
       if (!afc || !field.afc.some((t) => t.teamId === afc)) return reply.code(400).send({ error: t.api.bonusPickAfc });
       if (!nfc || !field.nfc.some((t) => t.teamId === nfc)) return reply.code(400).send({ error: t.api.bonusPickNfc });
       if (!sb || (sb !== afc && sb !== nfc)) return reply.code(400).send({ error: t.api.bonusPickSuperBowl });
-      if (!Number.isInteger(total) || total < 0 || total > 200) return reply.code(400).send({ error: t.api.bonusTiebreak });
+      if (!Number.isInteger(total) || total < 0 || total > league.titleTotalMax) return reply.code(400).send({ error: t.api.bonusTiebreak });
       saveBonusPick({ playerId: req.me.id, afc, nfc, sb, sbTotal: total });
       return { ok: true };
     }

@@ -1,26 +1,26 @@
 import { type ReactNode, useState } from 'react';
-import { NflStandings } from './NflStandings';
+import { LeagueStandings } from './LeagueStandings';
 import { Button, LeaderboardRow, StatusPill } from '../ds';
 import { type Me, type StandingRow } from '../lib/api';
 import { go } from '../lib/router';
 import { useBonus, useLeaderboard, useWeeks } from '../lib/data';
 import { seasonRecord } from '../lib/labels';
-import { config, t } from '../lib/i18n';
+import { config, league, t } from '../lib/i18n';
 import { Loading, OtherSeasons } from './shared';
 
-export function Leaderboard({ me, nfl, theme }: { me: Me; nfl: boolean; theme: 'dark' | 'light' }) {
-  return nfl ? <NflStandings theme={theme} tabs={<LeagueTabs nfl />} /> : <BandLeaderboard me={me} tabs={<LeagueTabs nfl={false} />} />;
+export function Leaderboard({ me, league: showLeague, theme }: { me: Me; league: boolean; theme: 'dark' | 'light' }) {
+  return showLeague ? <LeagueStandings theme={theme} tabs={<LeagueTabs onLeague />} /> : <BandLeaderboard me={me} tabs={<LeagueTabs onLeague={false} />} />;
 }
 
-/** Toggles between the group leaderboard (default) and the NFL standings. */
-function LeagueTabs({ nfl }: { nfl: boolean }) {
+/** Toggles between the group leaderboard (default) and the league standings. */
+function LeagueTabs({ onLeague }: { onLeague: boolean }) {
   return (
     <nav className="league-tabs" aria-label={t.leaderboard.tabsLabel}>
-      <a href="#/standings" aria-current={nfl ? undefined : 'page'}>
+      <a href="#/standings" aria-current={onLeague ? undefined : 'page'}>
         {t.leaderboard.tabBand}
       </a>
-      <a href="#/standings/nfl" aria-current={nfl ? 'page' : undefined}>
-        {t.leaderboard.tabNfl}
+      <a href="#/standings/league" aria-current={onLeague ? 'page' : undefined}>
+        {league.name}
       </a>
     </nav>
   );

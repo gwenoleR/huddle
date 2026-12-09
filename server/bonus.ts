@@ -145,11 +145,14 @@ export async function bonusTick() {
     const confTeams = (abbr: string) =>
       (s.conferences.find((c) => c.abbr === abbr)?.divisions ?? [])
         .flatMap((d) => d.teams)
-        .filter((t) => t.seed != null && t.seed <= 7)
+        .filter((t) => t.seed != null && t.seed <= league.playoffs.teamsPerConference)
         .map((t) => ({ teamId: t.teamId, seed: t.seed! }))
         .sort((a, b) => a.seed - b.seed);
-    const field = { afc: confTeams('AFC'), nfc: confTeams('NFC') };
-    if (field.afc.length !== 7 || field.nfc.length !== 7) return; // standings not yet up to date at ESPN
+    // afc/nfc: the league's first and second conference (names kept from the NFL-only days).
+    const [first, second] = league.conferences;
+    const field = { afc: confTeams(first), nfc: confTeams(second) };
+    const full = league.playoffs.teamsPerConference;
+    if (field.afc.length !== full || field.nfc.length !== full) return; // standings not yet up to date at ESPN
     setMeta(`bonus_field:${season}`, JSON.stringify(field));
     console.log('[bonus] qualified teams frozen, picks are open');
     return;

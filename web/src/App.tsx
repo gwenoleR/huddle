@@ -85,7 +85,7 @@ export function App() {
 
   const tab =
     route.name === 'match' || route.name === 'matches' ? 'matches' : route.name === 'season' || route.name === 'recap' || route.name === 'bonus' ? 'standings' : route.name === 'admin' ? 'profile' : route.name;
-  const screenKey = route.name === 'match' ? `match-${route.id}` : route.name === 'standings' && route.nfl ? 'standings-nfl' : route.name;
+  const screenKey = route.name === 'match' ? `match-${route.id}` : route.name === 'standings' && route.league ? 'standings-league' : route.name;
 
   return (
     <div className="app">
@@ -106,7 +106,7 @@ export function App() {
       <div className="screen" key={screenKey} ref={setScreenEl}>
         {route.name === 'matches' && <Matches routeWeek={route.week} me={me} theme={theme} notify={notify} />}
         {route.name === 'match' && <MatchDetail id={route.id} me={me} theme={theme} notify={notify} />}
-        {route.name === 'standings' && <Leaderboard me={me} nfl={!!route.nfl} theme={theme} />}
+        {route.name === 'standings' && <Leaderboard me={me} league={!!route.league} theme={theme} />}
         {route.name === 'season' && <Season me={me} season={route.season} />}
         {route.name === 'bonus' && <Bonus me={me} theme={theme} notify={notify} />}
         {route.name === 'recap' && <Recap week={route.week} notify={notify} />}

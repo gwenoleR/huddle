@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 export type Route =
   | { name: 'matches'; week?: number }
   | { name: 'match'; id: string }
-  | { name: 'standings'; nfl?: boolean }
+  | { name: 'standings'; league?: boolean }
   | { name: 'profile' }
   | { name: 'admin' }
   | { name: 'season'; season?: number }
@@ -23,7 +23,8 @@ export function parseHash(hash: string): Route {
     case 'match':
       return parts[1] ? { name: 'match', id: parts[1] } : { name: 'matches' };
     case 'standings':
-      return { name: 'standings', nfl: parts[1] === 'nfl' };
+      // « nfl » is the former address of the league standings.
+      return { name: 'standings', league: parts[1] === 'league' || parts[1] === 'nfl' };
     case 'profile':
       return { name: 'profile' };
     case 'admin':

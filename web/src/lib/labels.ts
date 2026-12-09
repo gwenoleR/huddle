@@ -8,7 +8,7 @@ export type { EspnStatsDto };
 /** "1er AFC Est · 3e tête de série" or "3e NFC Nord · hors playoffs". */
 export function standingText(st: TeamStandingDto | null): string {
   if (!st) return '–';
-  return t.team.standing(st.divRank, st.division, st.seed, st.clinch === 'out');
+  return t.team.standing(st.divRank, st.division, st.seed, st.clinch === 'out', league.playoffs.teamsPerConference);
 }
 
 /** Label of the link to the match page, depending on the game state and whether picks count. */

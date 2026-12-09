@@ -47,7 +47,7 @@ export const bonus = {
   you: 'Toi',
   noPick: 'Pas de choix fait à temps.',
   /** A pick's line: « AFC : Chiefs », « SB : Chiefs » */
-  pickLine: (label: 'AFC' | 'NFC' | 'SB', team: string) => `${label} : ${team}`,
+  pickLine: (label: string, team: string) => `${label} : ${team}`,
   /** After the chosen winner: « · 47 pts » */
   pickTotal: (total: number) => ` · ${total} pts`,
   /** Distance from the actual total: « (écart 5) » */

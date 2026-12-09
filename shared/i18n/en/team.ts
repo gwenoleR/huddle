@@ -1,14 +1,14 @@
-/** Team page and NFL standings. */
+/** Team page and league standings. */
 import type { Messages } from '../index';
 import { common } from './common';
 
 export const team = {
   /** "1st AFC East · 3rd seed", "3rd NFC North · out of the playoffs (11th)", "4th AFC East · eliminated". */
-  standing: (divRank: number, division: string, seed: number | null, eliminated: boolean) => {
+  standing: (divRank: number, division: string, seed: number | null, eliminated: boolean, playoffTeams: number) => {
     const div = `${common.ordinal(divRank)} ${division}`;
     if (eliminated) return `${div} · eliminated`;
     if (!seed) return div;
-    return seed <= 7 ? `${div} · ${common.ordinalFem(seed)} seed` : `${div} · out of the playoffs (${common.ordinal(seed)})`;
+    return seed <= playoffTeams ? `${div} · ${common.ordinalFem(seed)} seed` : `${div} · out of the playoffs (${common.ordinal(seed)})`;
   },
 
   /** Team page. */
@@ -25,9 +25,9 @@ export const team = {
   live: (score: string | null) => (score ? `Live ${score}` : 'Live'),
   close: 'Close',
 
-  /** NFL standings. */
-  nflEyebrow: (season: number | string) => `${season} season · NFL`,
-  nflTitle: 'Standings',
+  /** League standings. */
+  standingsEyebrow: (season: number | string, league: string) => `${season} season · ${league}`,
+  standingsTitle: 'Standings',
   race: 'Playoff race',
   divisions: 'Divisions',
   playoffLine: 'Playoff line',
@@ -35,8 +35,6 @@ export const team = {
   wildCard: 'Wild card',
   clinched: 'clinched',
   eliminated: 'eliminated',
-  raceHelp:
-    'In each conference, 7 teams make the playoffs: the 4 division winners (seeds 1 to 4) and the 3 best of the rest (wild cards). The 1 seed gets a first-round bye.',
   colRecord: 'Record',
   colStreak: 'Streak',
   colDiff: 'Diff.',

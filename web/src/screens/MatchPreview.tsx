@@ -86,8 +86,8 @@ export function MatchPreview({ game }: { game: GameDto }) {
                 <b className={s === 'away' ? 'pr-a' : 'pr-b'}>{team(s).abbr}</b> {standingText(p.standing![s])}
               </span>
             ))}
-            <a className="detail-link" href="#/standings/nfl">
-              {t.match.seeNflStandings}
+            <a className="detail-link" href="#/standings/league">
+              {t.match.seeLeagueStandings}
             </a>
           </div>
         )}

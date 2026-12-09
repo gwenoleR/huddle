@@ -2,7 +2,7 @@
  * ESPN API client (unofficial, free, no key).
  * If it ever changes, this is the only file to adapt.
  */
-import type { EspnStatsDto, LiveDto, NflTeamRow, PreviewDto, PreviewSideDto } from '../shared/api';
+import type { EspnStatsDto, LiveDto, LeagueTeamRow, PreviewDto, PreviewSideDto } from '../shared/api';
 import { t } from './config';
 import { elapsedAt, gameLength, type LeagueId } from '../shared/leagues';
 import { espnLeague, league } from './league';
@@ -12,8 +12,8 @@ export type PreviewSide = PreviewSideDto;
 export type Preview = Omit<PreviewDto, 'standing'>;
 export type LiveInfo = LiveDto;
 /** A team in the standings, without its details (added by the route from the database). */
-export type StandingTeam = Omit<NflTeamRow, 'team'>;
-export interface NflStandings {
+export type StandingTeam = Omit<LeagueTeamRow, 'team'>;
+export interface LeagueStandings {
   conferences: { abbr: string; divisions: { name: string; teams: StandingTeam[] }[] }[];
 }
 
@@ -416,7 +416,7 @@ function statValue(e: any, name: string): number | null {
 }
 const seedOf = (e: any) => statValue(e, 'playoffSeed') || null;
 
-export async function fetchStandings(season: number): Promise<NflStandings> {
+export async function fetchStandings(season: number): Promise<LeagueStandings> {
   const d = await getJson(`${BASE.replace('/apis/site/v2/', '/apis/v2/')}/standings?season=${espnLeague.season(season)}&level=3`);
   const conferences = (d.children ?? []).map((conf: any) => ({
     abbr: String(conf.abbreviation ?? conf.name),

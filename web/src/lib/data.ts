@@ -12,7 +12,7 @@ import {
   type LeaderboardDto,
   type LiveDto,
   type Me,
-  type NflStandingsDto,
+  type LeagueStandingsDto,
   type PreviewDto,
   type ProfileDto,
   type RecapDto,
@@ -82,8 +82,8 @@ export function query(params: Record<string, number | undefined>): string {
 export const useRecap = (week: number | undefined) =>
   useQuery({ queryKey: keys.recap(week), queryFn: () => api<RecapDto>(week ? `/recap?week=${week}` : '/recap') });
 
-export const useNflStandings = () =>
-  useQuery({ queryKey: keys.nflStandings, queryFn: () => api<NflStandingsDto>('/nfl/standings'), staleTime: 30 * MIN });
+export const useLeagueStandings = () =>
+  useQuery({ queryKey: keys.leagueStandings, queryFn: () => api<LeagueStandingsDto>('/league/standings'), staleTime: 30 * MIN });
 
 export const useTeam = (abbr: string | null) =>
   useQuery({ queryKey: keys.team(abbr ?? ''), queryFn: () => api<TeamSheetDto>(`/teams/${abbr}`), enabled: !!abbr });

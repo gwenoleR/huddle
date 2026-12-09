@@ -26,7 +26,7 @@ describe('small words', () => {
   });
 });
 
-describe('NFL standings position', () => {
+describe('league standings position', () => {
   const st = (o: object) => ({ conference: 'AFC', division: 'AFC Est', divRank: 1, seed: 1, clinch: null, ...o }) as never;
 
   it('seed, out of the playoffs, eliminated', () => {
@@ -68,8 +68,9 @@ describe('app routes', () => {
     ['#/matches/12', { name: 'matches', week: 12 }],
     ['#/match/401873023', { name: 'match', id: '401873023' }],
     ['#/match', { name: 'matches' }],
-    ['#/standings', { name: 'standings', nfl: false }],
-    ['#/standings/nfl', { name: 'standings', nfl: true }],
+    ['#/standings', { name: 'standings', league: false }],
+    ['#/standings/league', { name: 'standings', league: true }],
+    ['#/standings/nfl', { name: 'standings', league: true }],
     ['#/bonus', { name: 'bonus' }],
     ['#/recap/10', { name: 'recap', week: 10 }],
     ['#/admin', { name: 'admin' }],
@@ -78,7 +79,7 @@ describe('app routes', () => {
     ['#/unknown', { name: 'matches' }],
     // Older French paths (notifications already sent, bookmarks)
     ['#/matchs/12', { name: 'matches', week: 12 }],
-    ['#/classement/nfl', { name: 'standings', nfl: true }],
+    ['#/classement/nfl', { name: 'standings', league: true }],
     ['#/profil', { name: 'profile' }],
     ['#/bilan/2025', { name: 'season', season: 2025 }]
   ])('%s', (hash, route) => {

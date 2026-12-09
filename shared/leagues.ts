@@ -24,6 +24,15 @@ export interface League {
   maxGameLength: number;
   /** Month (0 = January) when the next season takes over the app. */
   seasonSwitchMonth: number;
+  /** Playoff field per conference: how many teams qualify, and how many of them are the division winners (seeded first). */
+  playoffs: { teamsPerConference: number; divisionWinners: number };
+  /**
+   * The two conferences (ESPN abbreviations), whose champions meet in the title game: the
+   * end-of-season bonus asks for both champions, the title winner and the title game's total points
+   * (tiebreaker, up to titleTotalMax).
+   */
+  conferences: [string, string];
+  titleTotalMax: number;
 }
 
 const HOUR = 3600_000;
@@ -40,7 +49,10 @@ export const LEAGUES: Record<LeagueId, League> = {
     maxGameLength: 8 * HOUR,
     // From September to the Super Bowl in February; the season stays shown until the end of May
     // (final standings, recap), then the next one takes over on June 1st, once its schedule is out.
-    seasonSwitchMonth: 5
+    seasonSwitchMonth: 5,
+    playoffs: { teamsPerConference: 7, divisionWinners: 4 },
+    conferences: ['AFC', 'NFC'],
+    titleTotalMax: 200
   }
 };
 

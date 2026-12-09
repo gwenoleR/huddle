@@ -1,20 +1,20 @@
-/** NFL standings and team page. */
+/** League standings and team page. */
 import type { FastifyInstance } from 'fastify';
-import type { NflStandingsDto, Replies, TeamSheetDto, TeamStandingDto } from '../../shared/api';
+import type { LeagueStandingsDto, Replies, TeamSheetDto, TeamStandingDto } from '../../shared/api';
 import { currentSeason, t, weekLabel } from '../config';
 import { db, startWeek } from '../db';
-import { fetchStandings, type NflStandings, type StandingTeam } from '../espn';
+import { fetchStandings, type LeagueStandings, type StandingTeam } from '../espn';
 import { cached } from '../espnCache';
 import { type GameRow, type TeamRow, playerNames, teamDto, teamsById } from './dto';
 import { requireAuth } from './guards';
 
 const MIN = 60_000;
 
-/** NFL standings: they only change when games end. Fresh for 30 min, then served again while being refreshed. */
-export const nflStandings = () => cached(`standings:${currentSeason()}`, () => fetchStandings(currentSeason()), { ttl: 30 * MIN, swr: 24 * 60 * MIN });
+/** League standings: they only change when games end. Fresh for 30 min, then served again while being refreshed. */
+export const leagueStandings = () => cached(`standings:${currentSeason()}`, () => fetchStandings(currentSeason()), { ttl: 30 * MIN, swr: 24 * 60 * MIN });
 
 /** A team's position: « 1er AFC Est », seed in its conference. */
-export function standingOf(s: NflStandings, teamId: string): TeamStandingDto | null {
+export function standingOf(s: LeagueStandings, teamId: string): TeamStandingDto | null {
   for (const c of s.conferences)
     for (const d of c.divisions) {
       const t = d.teams.find((x) => x.teamId === teamId);
@@ -23,31 +23,33 @@ export function standingOf(s: NflStandings, teamId: string): TeamStandingDto | n
   return null;
 }
 
-export async function nflRoutes(app: FastifyInstance) {
-  app.get<{ Reply: Replies<NflStandingsDto> }>('/api/nfl/standings', { preHandler: requireAuth }, async (req, reply) => {
-    let s: NflStandings;
-    try {
-      s = await nflStandings();
-    } catch (e) {
-      req.log.warn({ err: e }, 'NFL standings unavailable');
-      return reply.code(502).send({ error: t.api.nflStandingsUnavailable });
-    }
-    const teams = teamsById();
-    const row = (t: StandingTeam) => {
-      const tr = teams.get(t.teamId);
-      return tr ? { ...t, team: teamDto(tr) } : null;
-    };
-    return {
-      season: currentSeason(),
-      conferences: s.conferences.map((c) => {
-        const divisions = c.divisions.map((d) => ({ name: d.name, teams: d.teams.map(row).filter((t) => t !== null) }));
-        const seeds = divisions
-          .flatMap((d) => d.teams.map((t) => ({ ...t, division: d.name })))
-          .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99));
-        return { abbr: c.abbr, divisions, seeds };
-      })
-    };
-  });
+export async function leagueRoutes(app: FastifyInstance) {
+  // /api/nfl/standings: former address, still called by an app not yet updated.
+  for (const url of ['/api/league/standings', '/api/nfl/standings'])
+    app.get<{ Reply: Replies<LeagueStandingsDto> }>(url, { preHandler: requireAuth }, async (req, reply) => {
+      let s: LeagueStandings;
+      try {
+        s = await leagueStandings();
+      } catch (e) {
+        req.log.warn({ err: e }, 'league standings unavailable');
+        return reply.code(502).send({ error: t.api.standingsUnavailable });
+      }
+      const teams = teamsById();
+      const row = (t: StandingTeam) => {
+        const tr = teams.get(t.teamId);
+        return tr ? { ...t, team: teamDto(tr) } : null;
+      };
+      return {
+        season: currentSeason(),
+        conferences: s.conferences.map((c) => {
+          const divisions = c.divisions.map((d) => ({ name: d.name, teams: d.teams.map(row).filter((t) => t !== null) }));
+          const seeds = divisions
+            .flatMap((d) => d.teams.map((t) => ({ ...t, division: d.name })))
+            .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99));
+          return { abbr: c.abbr, divisions, seeds };
+        })
+      };
+    });
 
   // Team page: standings position, season schedule and how the group did with it.
   app.get<{ Params: { abbr: string }; Reply: Replies<TeamSheetDto> }>('/api/teams/:abbr', { preHandler: requireAuth }, async (req, reply) => {
@@ -101,7 +103,7 @@ export async function nflRoutes(app: FastifyInstance) {
       })
       .sort((a, b) => b.with + b.against - (a.with + a.against) || a.name.localeCompare(b.name, t.common.locale));
 
-    const s = await nflStandings().catch(() => null);
+    const s = await leagueStandings().catch(() => null);
     const finals = schedule.filter((g) => g.result);
     const count = (r: string) => finals.filter((g) => g.result === r).length;
     const ties = count('T');
