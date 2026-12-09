@@ -37,6 +37,15 @@ describe('league standings position', () => {
     expect(standingText(st({ divRank: 4, seed: 15, clinch: 'out' }))).toBe('4e AFC Est · éliminé');
     expect(standingText(st({ seed: null }))).toBe('1er AFC Est');
   });
+
+  it('NBA play-in zone (7th to 10th): neither in nor out', async () => {
+    const { messages } = await import('../../shared/i18n');
+    const team = messages('fr', 'nba').team;
+    expect(team.standing(3, 'Atlantique', 8, false, 6, 4)).toBe('3e Atlantique · play-in (8e)');
+    expect(team.standing(4, 'Atlantique', 11, false, 6, 4)).toBe('4e Atlantique · hors playoffs (11e)');
+    expect(team.seed(8, 'Est', 'playIn')).toBe('Play-in · 8e');
+    expect(messages('en', 'nba').team.seed(8, 'East', 'playIn')).toBe('Play-in · 8th');
+  });
 });
 
 describe('link to the game page', () => {

@@ -3,7 +3,7 @@ import { league } from '../league';
 import type { FastifyInstance } from 'fastify';
 import type { LeaderboardDto, ProfileDto, RecapDto, Replies, SeasonDto } from '../../shared/api';
 import { currentSeason, t } from '../config';
-import { db, knownSeasons, startWeek } from '../db';
+import { db, getMeta, knownSeasons, startWeek } from '../db';
 import { awards, latestRecapWeek, liveProjection, recap, standings, streak, weeklyResults } from '../scoring';
 import { requireAuth } from './guards';
 
@@ -71,8 +71,9 @@ export async function leaderboardRoutes(app: FastifyInstance) {
       season,
       seasons: knownSeasons(),
       startWeek: startWeek(season),
-      // A past season is over, even if games are missing from the database.
-      finished: sb?.status === 'final' || season !== currentSeason(),
+      // A past season is over, even if games are missing from the database. Leagues by dates: the
+      // sync notes when the title is decided (NBA Finals won).
+      finished: season !== currentSeason() || (league.calendar === 'days' ? getMeta(`season_over:${season}`) === '1' : sb?.status === 'final'),
       finalGames: games.n,
       rows: standings(undefined, season),
       awards: awards(season)

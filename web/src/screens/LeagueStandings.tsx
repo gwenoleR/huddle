@@ -7,6 +7,15 @@ import { Loading } from './shared';
 import { league, t } from '../lib/i18n';
 
 
+/**
+ * Where the i-th seed (0-based) stands: in the playoffs, in the play-in (NBA 7th–10th), or out.
+ * Read at render time: `league` is set once the instance's settings are loaded, after this file.
+ */
+function zone(i: number): 'playoffs' | 'playIn' | 'out' {
+  const { teamsPerConference: spots, playIn } = league.playoffs;
+  return i < spots ? 'playoffs' : i < spots + playIn ? 'playIn' : 'out';
+}
+
 /** League standings: the playoff race by conference, or the divisions. */
 export function LeagueStandings({ theme, tabs }: { theme: 'dark' | 'light'; tabs: ReactNode }) {
   const q = useLeagueStandings();
@@ -60,8 +69,11 @@ export function LeagueStandings({ theme, tabs }: { theme: 'dark' | 'light'; tabs
                 <h2 className="lg-title">{c.abbr}</h2>
                 <ol className="lg-list">
                   {c.seeds.map((row, i) => (
-                    <li key={row.teamId} className={i >= league.playoffs.teamsPerConference ? 'lg-out' : undefined}>
+                    <li key={row.teamId} className={zone(i) === 'playIn' ? 'lg-playin' : zone(i) === 'out' ? 'lg-out' : undefined}>
                       {i === league.playoffs.teamsPerConference && <div className="lg-cut">{t.team.playoffLine}</div>}
+                      {league.playoffs.playIn > 0 && i === league.playoffs.teamsPerConference + league.playoffs.playIn && (
+                        <div className="lg-cut lg-cut-playin">{t.team.playInLine}</div>
+                      )}
                       <button type="button" className="lg-row" onClick={() => openTeam(row.team.abbr)}>
                         <span className="lg-rank">{row.seed ?? i + 1}</span>
                         <img src={logo(row)} alt="" width={28} height={28} loading="lazy" />
@@ -72,7 +84,9 @@ export function LeagueStandings({ theme, tabs }: { theme: 'dark' | 'light'; tabs
                               ? t.team.divisionWinner(row.division)
                               : i < league.playoffs.teamsPerConference && league.playoffs.divisionWinners
                                 ? t.team.wildCard
-                                : row.division}
+                                : zone(i) === 'playIn'
+                                  ? `${t.team.playIn} · ${row.division}`
+                                  : row.division}
                             {row.clinch === 'in' ? ` · ${t.team.clinched}` : row.clinch === 'out' ? ` · ${t.team.eliminated}` : ''}
                           </span>
                         </span>
@@ -111,7 +125,7 @@ export function LeagueStandings({ theme, tabs }: { theme: 'dark' | 'light'; tabs
                           <span className="lg-name">
                             <b>{row.team.name}</b>
                             <span className="muted small">
-                              {t.team.seed(row.seed, c.abbr, !!row.seed && row.seed <= league.playoffs.teamsPerConference)}
+                              {t.team.seed(row.seed, c.abbr, row.seed ? zone(row.seed - 1) : 'out')}
                               {row.clinch === 'in' ? ` · ${t.team.clinched}` : row.clinch === 'out' ? ` · ${t.team.eliminated}` : ''}
                             </span>
                           </span>

@@ -27,8 +27,11 @@ export interface League {
   maxGameLength: number;
   /** Month (0 = January) when the next season takes over the app. */
   seasonSwitchMonth: number;
-  /** Playoff field per conference: how many teams qualify, and how many of them are the division winners (seeded first). */
-  playoffs: { teamsPerConference: number; divisionWinners: number };
+  /**
+   * Playoff field per conference: how many teams qualify directly, how many of them are the division
+   * winners (seeded first), and how many more play the play-in for the last spots (NBA: 7th to 10th).
+   */
+  playoffs: { teamsPerConference: number; divisionWinners: number; playIn: number };
   /**
    * The two conferences (ESPN abbreviations), whose champions meet in the title game: the
    * end-of-season bonus asks for both champions, the title winner and the title game's total points
@@ -56,7 +59,7 @@ export const LEAGUES: Record<LeagueId, League> = {
     // From September to the Super Bowl in February; the season stays shown until the end of May
     // (final standings, recap), then the next one takes over on June 1st, once its schedule is out.
     seasonSwitchMonth: 5,
-    playoffs: { teamsPerConference: 7, divisionWinners: 4 },
+    playoffs: { teamsPerConference: 7, divisionWinners: 4, playIn: 0 },
     conferences: ['AFC', 'NFC'],
     titleTotalMax: 200,
     bonus: true
@@ -76,7 +79,7 @@ export const LEAGUES: Record<LeagueId, League> = {
     // From late October to the Finals in June; the next season takes over on August 1st.
     seasonSwitchMonth: 7,
     // 6 teams per conference go straight to the playoffs; 7 to 10 play the play-in. Division winners get no seed.
-    playoffs: { teamsPerConference: 6, divisionWinners: 0 },
+    playoffs: { teamsPerConference: 6, divisionWinners: 0, playIn: 4 },
     conferences: ['East', 'West'],
     titleTotalMax: 400,
     bonus: false

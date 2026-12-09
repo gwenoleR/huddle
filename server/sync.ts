@@ -99,6 +99,9 @@ export async function syncDays(months: string[], { select, now = Date.now() }: {
     games.push(...(await fetchMonth(m)).filter((g) => known.has(g.awayId) && known.has(g.homeId)));
   }
 
+  // The title is decided (NBA Finals won): the season is over, its recap can say so.
+  if (games.some((g) => g.titleDecided)) setMeta(`season_over:${season}`, '1');
+
   const regularDays = games.filter((g) => !g.playoff).map((g) => usDay(g.kickoff));
   const stored = getMeta(`first_day:${season}`);
   const firstDay = [stored, ...(select ? regularDays : [])].filter((d): d is string => !!d).sort()[0];

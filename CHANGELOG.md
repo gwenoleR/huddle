@@ -14,6 +14,9 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
   end-of-season bonus in the NBA for now.
 - `GAMES_PER_WEEK` (NBA): offer only that many headline games a week instead of all of them, chosen
   automatically a week ahead (good teams, close matchups, national TV, spread over the nights).
+- NBA play-in: games of the play-in are picked like playoff games; the standings mark the 7th to
+  10th of each conference (« Play-in ») with a second line under the 10th.
+- NBA end of season: once the Finals are won, the season recap says the season is over.
 - With `GAMES_PER_WEEK`, the admin page lists each week's games: add a headline game or take one
   out until it starts (one already picked by someone stays).
 

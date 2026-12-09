@@ -1079,6 +1079,14 @@ html.short-webview .login {
 .lg-out .lg-cut {
   opacity: 1;
 }
+/* NBA play-in (7th–10th): still in the race, less than the playoff teams. */
+.lg-playin {
+  opacity: 0.85;
+}
+.lg-cut-playin {
+  border-top-color: var(--accent);
+  color: var(--accent);
+}
 .preview-standing {
   display: flex;
   flex-direction: column;

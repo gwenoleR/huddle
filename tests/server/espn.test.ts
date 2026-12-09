@@ -276,6 +276,18 @@ describe('a month of games (leagues played every night)', () => {
   });
 });
 
+describe('NBA end of season', () => {
+  it('play-in games are kept as playoff games; the Finals game that wins the series decides the title', async () => {
+    serve(fixture('nba-finals'));
+    const games = await fetchMonth('202606');
+    expect(games.map((g) => [g.id, g.playoff, g.titleDecided])).toEqual([
+      ['401900001', true, false], // play-in (ESPN season type 5)
+      ['401859966', true, false], // Finals game 4: NY leads 3-1
+      ['401859967', true, true] // Finals game 5: NY wins the series
+    ]);
+  });
+});
+
 describe('NFL standings', () => {
   it('8 divisions in French, records, streaks and seeds', async () => {
     serve(fixture('standings'));

@@ -112,6 +112,19 @@ describe('league played every night', () => {
   });
 });
 
+describe('end of season', () => {
+  it('the title decided at ESPN (NBA Finals won) marks the season over', async () => {
+    const regular = game('2026-10-20', 0, 1, { status: 'final', awayScore: 1, homeScore: 0, winner: 'away' });
+    const finals = game('2027-06-14', 2, 3, { status: 'final', awayScore: 1, homeScore: 0, winner: 'away', playoff: true });
+    fetchMonth.mockResolvedValue([regular, finals]);
+    await sync.syncDays(['202610'], { select: true, now: Date.parse('2027-06-15T12:00:00Z') });
+    expect(getMeta('season_over:2026')).toBeUndefined();
+    fetchMonth.mockResolvedValue([regular, { ...finals, titleDecided: true }]);
+    await sync.syncDays(['202610'], { select: true, now: Date.parse('2027-06-15T12:00:00Z') });
+    expect(getMeta('season_over:2026')).toBe('1');
+  });
+});
+
 describe('every game of the week (the default)', () => {
   it('without GAMES_PER_WEEK, every game of the season is kept, far weeks included; nothing chosen', async () => {
     delete process.env.GAMES_PER_WEEK;

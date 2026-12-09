@@ -107,8 +107,10 @@ export interface EspnGame {
   winner: 'away' | 'home' | 'tie' | null;
   /** Current period of a game in progress or finished (1 to 4, then overtime), null before. */
   period: number | null;
-  /** Playoff game (ESPN season type 3; for the NFL, also known from the week). */
+  /** Playoff game (ESPN season type 3, or 5 = NBA play-in; for the NFL, also known from the week). */
   playoff: boolean;
+  /** Calendar « days »: the title series is over with this game (NBA Finals won): the season is done. */
+  titleDecided?: boolean;
   /** Calendar « days »: what the headline-game selection looks at (records before the game, national TV). */
   awayRecord?: string | null;
   homeRecord?: string | null;
@@ -133,13 +135,13 @@ export async function fetchTeams(): Promise<EspnTeam[]> {
 
 
 /**
- * Calendar « days »: every regular-season and playoff game of a month (« 202612 »), week to be set
- * by the caller (0 here). Preseason and exhibition games are left out.
+ * Calendar « days »: every regular-season, play-in and playoff game of a month (« 202612 »), week to
+ * be set by the caller (0 here). Preseason and exhibition games (All-Star) are left out.
  */
 export async function fetchMonth(month: string): Promise<EspnGame[]> {
   const d = await getJson(`${BASE}/scoreboard?dates=${month}&limit=1000`);
   return (d.events ?? [])
-    .filter((e: any) => [2, 3].includes(Number(e.season?.type)))
+    .filter((e: any) => [2, 3, 5].includes(Number(e.season?.type)))
     .map((e: any) => {
       const g = parseEvent(e, 0);
       if (!g) return null;
@@ -147,7 +149,9 @@ export async function fetchMonth(month: string): Promise<EspnGame[]> {
       const record = (side: string) =>
         (c.competitors.find((x: any) => x.homeAway === side)?.records ?? []).find((r: any) => r.type === 'total' || r.name === 'overall')?.summary ?? null;
       const nationalTv = (c.geoBroadcasts ?? []).some((b: any) => b.market?.type === 'National');
-      return { ...g, awayRecord: record('away'), homeRecord: record('home'), nationalTv };
+      // The title series (NBA Finals: competition type FINAL) completed with a final game.
+      const titleDecided = g.status === 'final' && c.type?.abbreviation === 'FINAL' && c.series?.completed === true;
+      return { ...g, awayRecord: record('away'), homeRecord: record('home'), nationalTv, titleDecided };
     })
     .filter(Boolean) as EspnGame[];
 }
@@ -203,7 +207,7 @@ function parseEvent(e: any, week: number): EspnGame | null {
     homeScore,
     winner,
     period: status === 'live' || status === 'final' ? Number(e.status?.period) || null : null,
-    playoff: e.season?.type != null ? Number(e.season.type) === 3 : isPlayoffWeek(league, week)
+    playoff: e.season?.type != null ? [3, 5].includes(Number(e.season.type)) : isPlayoffWeek(league, week)
   };
 }
 
