@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://gwenoler.github.io/huddle/">
-    <img src=".github/assets/banner.png" alt="Huddle — NFL picks with your crew: the pick'em app you host yourself" width="100%">
+    <img src=".github/assets/banner.png" alt="Huddle — NFL, NBA and NHL picks with your crew: the pick'em app you host yourself" width="100%">
   </a>
 </p>
 
@@ -12,7 +12,7 @@
   <img alt="English and French" src="https://img.shields.io/badge/lang-English%20%7C%20Fran%C3%A7ais-9aa4b6?style=flat-square&labelColor=0d131d">
 </p>
 
-<h3 align="center">Pick every NFL game with your friends, on a server you own.</h3>
+<h3 align="center">Pick every NFL, NBA or NHL game with your friends, on a server you own.</h3>
 
 <p align="center">
   Live scores, standings that move during games, trophies and a weekly recap for the group chat.<br>
@@ -30,13 +30,14 @@
 
 ---
 
-Huddle is a mobile web app (PWA) you install on your home screen and host yourself with Docker. One instance = one group.
+Huddle is a mobile web app (PWA) you install on your home screen and host yourself with Docker. One instance = one group and one league: the **NFL** (default), the **NBA** or the **NHL** (see [Leagues](#leagues)).
 
-- **Games** of the week with team logos, one tap to make a pick, and the group's split under each game.
+- **Games** of the week with team logos, one tap to make a pick, and the group's split under each game. In the NBA and the NHL, games come one line each, so a whole night fits on screen.
 - **Locking** at kickoff (server-side), **live scores**, points computed automatically.
-- **Leaderboard** by season / week, **profile** week by week, **season recap** with trophies.
-- **Season after season**: the new season takes over by itself on June 1st (once ESPN publishes the schedule, week 1 is already open for picks). Until then, the finished season stays on screen. Past seasons remain available: a « Saisons précédentes » link at the bottom of the leaderboard leads to their recap (final standings and trophies).
-- **Notifications**: a reminder 1 h before a game you haven't picked, results once a week is over.
+- **Leaderboard** by season / week, **profile** week by week, **season recap** with trophies, and the league's **standings** (playoff race, divisions).
+- **End-of-season bonus**: both conference champions and the title winner (Super Bowl, NBA Finals, Stanley Cup), picked before the playoffs.
+- **Season after season**: the new season takes over by itself (NFL: June 1st; NBA, NHL: August 1st), once ESPN publishes the schedule, so week 1 is already open for picks. Until then, the finished season stays on screen. Past seasons remain available: a « Saisons précédentes » link at the bottom of the leaderboard leads to their recap (final standings and trophies).
+- **Notifications**: a reminder 1 h before a game you haven't picked (NBA, NHL: one at 18:00 for the night's games), results once a week is over.
 
 Scoring: 1 point per correct pick in the regular season, **2 points in the playoffs** (configurable, see [Settings](#settings)).
 
@@ -50,12 +51,12 @@ You need a machine that runs Docker (a home server, a NAS, a Raspberry Pi, a sma
    curl -O https://raw.githubusercontent.com/gwenoleR/huddle/main/docker-compose.yml
    echo "PUBLIC_URL=https://huddle.example.com" > .env
    ```
-   `PUBLIC_URL` is the address everyone will type on their phone. The other settings are optional (see [Settings](#settings) and [`.env.example`](.env.example)).
+   `PUBLIC_URL` is the address everyone will type on their phone. For the NBA or the NHL, add `LEAGUE=nba` or `LEAGUE=nhl`. The other settings are optional (see [Settings](#settings) and [`.env.example`](.env.example)).
 2. **Start it**:
    ```bash
    docker compose up -d
    ```
-   The app listens on port 3000. On first start it downloads the 32 teams, their logos and the season's 272 games (about 30 s); the logs (`docker compose logs huddle`) then say there are no players yet.
+   The app listens on port 3000. On first start it downloads the teams, their logos and the season's games (NFL: 32 teams, 272 games; NBA: 30 teams, 1,230 games; NHL: 32 teams, 1,312 games; under a minute); the logs (`docker compose logs huddle`) then say there are no players yet.
 3. **Put it behind HTTPS** so that `PUBLIC_URL` reaches port 3000: see [HTTPS](#https).
 4. **Create the group**: the first person to open the address picks their first name and a 4-digit PIN, and becomes the admin. Do it right after the first start: until the group exists, anyone with the address could create it. The admin then adds the others from Profile › Administration; each player picks their name and **the first PIN they type becomes theirs**.
 5. **Install the app** on each phone:
@@ -106,7 +107,9 @@ All optional, in the `.env` next to `docker-compose.yml` (then `docker compose u
 | `APP_SHORT_NAME` | Huddle | Name under the home screen icon |
 | `APP_LANG` | `fr` | Language of the app and notifications: `fr` (French) or `en` (English) |
 | `POINTS_REGULAR` | 1 | Points for a correct pick in the regular season |
-| `POINTS_PLAYOFFS` | 2 | Points for a correct pick in the playoffs (Wild Card to Super Bowl) |
+| `POINTS_PLAYOFFS` | 2 | Points for a correct pick in the playoffs (NBA: play-in included) |
+| `LEAGUE` | `nfl` | The league of the instance: `nfl`, `nba` or `nhl`. Set it before creating the group: one database holds one league |
+| `GAMES_PER_WEEK` | (every game) | NBA, NHL: only offer that many headline games a week (1 to 30), chosen a week ahead; the admin can swap them |
 | `TZ` | Europe/Paris | Time zone for times in notifications. In the app, everyone sees times in their phone's time zone |
 
 Scoring applies to the whole season, games already played included: changing it mid-season recomputes the leaderboard. An app already open on a phone picks up a new name or language on its next launch.
@@ -114,6 +117,21 @@ Scoring applies to the whole season, games already played included: changing it 
 ### Translating the app
 
 All texts live in `shared/i18n/<lang>/` (`fr/` and `en/`), one file per part of the app (games, leaderboard, profile, notifications…). For a new language, say German: copy `en/` to `de/`, translate, add it to `DICTIONARIES` in `shared/i18n/index.ts`, then set `APP_LANG=de`. Dates, times (12 or 24 h) and numbers follow the dictionary's `locale`. Texts with values are functions (plurals, names, numbers): translate the whole sentence. The typecheck rejects a translation that is missing a text.
+
+## Leagues
+
+One instance runs one league, set with `LEAGUE`. Two groups following different leagues run two instances (two containers, each with its own volume).
+
+| | NFL | NBA | NHL |
+| --- | --- | --- | --- |
+| Round | ESPN's weeks (18 + 4 playoff rounds) | Monday–Sunday weeks | Monday–Sunday weeks |
+| Games to pick | All (about 16 a week) | All (40 to 50 a week), or `GAMES_PER_WEEK` headline games | All (about 50 a week), or `GAMES_PER_WEEK` headline games |
+| Match screen | Win probability, drives, scoring plays, stats, leaders, injuries | Win probability, stats, leaders, injuries | Goals, stats, leaders, injuries |
+| Standings | Playoff race (7 per conference), divisions | Playoffs (6) and play-in (7th–10th) | Points, playoffs (8 per conference) |
+| Bonus tiebreaker | Super Bowl total points | Games in the NBA Finals | Games in the Stanley Cup Final |
+| Reminder | 1 h before each game | 18:00 for the night's games | 18:00 for the night's games |
+
+NBA and NHL weeks run from Monday to Sunday by US dates: a 2 am tip-off in Europe belongs to the evening before. With `GAMES_PER_WEEK`, the headline games of a week are chosen about a week ahead (good teams, close matchups, national TV, spread over the nights) and then frozen; the admin can add or take out a game until it starts.
 
 ## Admin
 
@@ -128,7 +146,7 @@ PIN security: 5 wrong attempts lock that name for 15 minutes, and 20 wrong attem
 
 - Source: ESPN's public API (unofficial, free, no key). Everything goes through `server/espn.ts`; if ESPN changes its format, that's the only file to adapt. As a fallback, the `games.csv` file from [nflverse](https://github.com/nflverse/nfldata) has the same games along with the ESPN IDs.
 - Tracked season: the current one based on the date (see above). To pin it (tests, demo), set `SEASON=2026`.
-- Sync: full season once a day, current weeks every hour, **every 2 minutes during games**.
+- Sync: full season once a day, current weeks every hour, **every 2 minutes during games**. NBA and NHL schedules are read a month at a time.
 - SQLite database in the `huddle-data` Docker volume (`/data/huddle.db`; installs from before the rename keep `/data/prono.db`).
   Backup (with the app stopped, so the copy is complete):
   ```bash
@@ -153,9 +171,11 @@ The UI runs on http://localhost:5173 and the API on port 3000. Other commands:
 | Folder | Contents |
 | --- | --- |
 | `server/` | Fastify, SQLite (`node:sqlite`), ESPN sync, scoring, login, notifications |
-| `server/routes/` | API routes, one file per domain (login, games, leaderboard, bonus, NFL, admin, notifications) |
+| `server/routes/` | API routes, one file per domain (login, games, leaderboard, bonus, league standings, admin, notifications) |
+| `shared/leagues.ts`, `server/league.ts` | What differs from one league to the next: calendar, game clock, playoffs, bonus; ESPN paths and seasons |
+| `server/selection.ts` | Leagues played every night: Monday–Sunday weeks and headline games |
 | `server/schema.ts` | Database tables, as numbered migrations: to change the database, **append** a migration at the end |
-| `shared/i18n/` | App and server texts, one dictionary per language (only `fr/` exists) |
+| `shared/i18n/` | App and server texts, one dictionary per language (`fr/`, `en/`), with each league's own words in `leagues/` |
 | `shared/api.ts` | Shape of the API responses, shared by the server and the app |
 | `web/src/ds/` | Design system tokens and components, one file per component with its CSS |
 | `web/src/screens/` | The screens |
@@ -184,7 +204,8 @@ CI checks that the tag matches `package.json` and has a changelog section, runs 
 ## Disclaimer
 
 Huddle is an independent, non-commercial hobby project. It is not affiliated with, endorsed by or
-sponsored by the National Football League, its teams, or ESPN. NFL and team names, logos and marks
+sponsored by the National Football League, the National Basketball Association, the National Hockey
+League, their teams, or ESPN. League and team names, logos and marks
 belong to their owners and are shown only to identify the games.
 
 Game data comes from ESPN's **public but unofficial** API: it has no documented terms for this use,

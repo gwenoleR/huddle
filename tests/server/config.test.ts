@@ -32,7 +32,7 @@ describe('instance settings', () => {
   it('the installable app manifest carries the instance name', async () => {
     const res = await app.inject({ method: 'GET', url: '/manifest.webmanifest' });
     expect(res.headers['content-type']).toContain('application/manifest+json');
-    expect(res.json()).toMatchObject({ name: 'Les Gros Pronos', short_name: 'Gros', lang: 'fr', start_url: '/', display: 'standalone' });
+    expect(res.json()).toMatchObject({ name: 'Les Gros Pronos', short_name: 'Gros', lang: 'fr', start_url: '/', display: 'standalone', description: 'Les pronos NFL de la bande' });
     expect(res.json().icons).toHaveLength(4);
   });
 

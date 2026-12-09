@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "private": true,
   "type": "module",
-  "description": "NFL picks among friends: mobile PWA, Node + SQLite server, ESPN data.",
+  "description": "NFL, NBA and NHL picks among friends: mobile PWA, Node + SQLite server, ESPN data.",
   "engines": {
     "node": ">=22.13"
   },

@@ -14,7 +14,8 @@ export const common = {
   /** App name if the instance doesn't set one (APP_NAME). */
   appName: 'Huddle',
   appShortName: 'Huddle',
-  appDescription: 'Les pronos NFL de la bande',
+  /** « Les pronos NBA de la bande » (installed app, page description). */
+  appDescription: (league: string) => `Les pronos ${league} de la bande`,
 
   count,
   pronos: (n: number) => count(n, 'prono'),

@@ -37,7 +37,7 @@ export function applyConfig(c: ConfigDto) {
     document.title = c.appName;
     document.documentElement.lang = t.common.htmlLang;
     document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', c.appShortName);
-    document.querySelector('meta[name="description"]')?.setAttribute('content', t.common.appDescription);
+    document.querySelector('meta[name="description"]')?.setAttribute('content', t.common.appDescription(league.name));
   }
 }
 

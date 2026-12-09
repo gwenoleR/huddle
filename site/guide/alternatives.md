@@ -1,11 +1,11 @@
 ---
-title: "Huddle vs. ESPN, Yahoo and other NFL pick’em apps"
-description: "How Huddle, a free self-hosted NFL pick’em app, compares to hosted pick’em platforms like ESPN Pigskin Pick’em or Yahoo Pro Pick’em, and when to choose which."
+title: "Huddle vs. ESPN, Yahoo and other NFL, NBA and NHL pick’em apps"
+description: "How Huddle, a free self-hosted NFL, NBA and NHL pick’em app, compares to hosted pick’em platforms like ESPN Pigskin Pick’em or Yahoo Pro Pick’em, and when to choose which."
 ---
 
 # Huddle vs. other pick’em apps
 
-Most NFL pick’em games are **hosted platforms**: you create an account on a big sports site (ESPN
+Most pick’em games — NFL, NBA or NHL — are **hosted platforms**: you create an account on a big sports site (ESPN
 Pigskin Pick’em, Yahoo Pro Pick’em…) or a pool service, invite your friends, and play there. Huddle
 takes the other road: it's a small app **you run yourself**, for one group of friends.
 

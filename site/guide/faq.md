@@ -1,6 +1,6 @@
 ---
 title: "FAQ: cost, betting, groups, scoring, security"
-description: "Answers about Huddle, the self-hosted NFL pick’em app: is it free, is there betting, several groups, scoring changes, offseason, PIN security, NFL and ESPN."
+description: "Answers about Huddle, the self-hosted NFL, NBA and NHL pick’em app: is it free, is there betting, several groups or leagues, scoring changes, offseason, PIN security, leagues and ESPN."
 ---
 
 # FAQ
@@ -18,6 +18,12 @@ No. Picks have no stake and no prize: it's for bragging rights.
 One instance is one group. To host another group, run a second container with its own volume, port
 and address.
 
+## Does it work for the NBA or the NHL?
+
+Yes: set `LEAGUE=nba` or `LEAGUE=nhl` before creating the group. One instance follows one league; a
+group that wants two leagues runs two instances. See [NFL, NBA or NHL](./leagues). Baseball (MLB) isn't
+supported.
+
 ## Someone joins in the middle of the season
 
 Add them from the Administration page with starting points, so they don't start too far behind.
@@ -28,10 +34,10 @@ Starting points only count for the current season.
 Yes, with `POINTS_REGULAR` and `POINTS_PLAYOFFS` ([settings](./settings)). The standings are
 recomputed for the whole season.
 
-## What happens after the Super Bowl?
+## What happens after the Super Bowl (or the Finals)?
 
-The finished season stays on screen, with its final standings and trophies, until June 1st. Then the
-new season takes over by itself, and the old one stays available from the standings.
+The finished season stays on screen, with its final standings and trophies, until the new season takes
+over by itself (NFL: June 1st; NBA, NHL: August 1st). The old one stays available from the standings.
 
 ## Is a 4-digit PIN secure?
 
@@ -39,7 +45,7 @@ It's made for a group of friends: five wrong attempts lock a name for 15 minutes
 address lock it for an hour. It stops guessing, but don't reuse a PIN that protects anything else. See
 the [security notes](https://github.com/gwenoleR/huddle/blob/main/SECURITY.md).
 
-## Is Huddle affiliated with the NFL or ESPN?
+## Is Huddle affiliated with the NFL, the NBA, the NHL or ESPN?
 
 No. It's an independent hobby project. Team names and logos belong to their owners and only identify
 the games. Game data comes from ESPN's unofficial public API ([more](./data#where-the-games-come-from)).

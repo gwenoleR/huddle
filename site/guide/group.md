@@ -1,6 +1,6 @@
 ---
 title: "Run your group: players, CSV import, bonus, seasons"
-description: "Manage your NFL pick’em group in Huddle: add players, import past weeks’ picks from CSV, set up the end-of-season bonus, and move on to the next season."
+description: "Manage your NFL, NBA or NHL pick’em group in Huddle: add players, import past weeks’ picks from CSV, set up the end-of-season bonus, and move on to the next season."
 ---
 
 # Your group
@@ -38,13 +38,20 @@ Week2,...
 
 ## End-of-season bonus
 
-Before the Wild Card round, everyone picks the AFC and NFC champions, the Super Bowl winner and the
-Super Bowl's total score (the tiebreaker). From the Administration page, the admin can switch the
-bonus off, change its points, and choose when picks are revealed: at the Wild Card or at the Super
-Bowl.
+Before the playoffs, everyone picks both conference champions, the title winner and a tiebreaker:
+
+- **NFL**: AFC and NFC champions, Super Bowl winner and the Super Bowl's total score, before the Wild
+  Card round;
+- **NBA**: East and West champions, NBA champion and the number of games in the Finals, before the
+  play-in (the top 10 of each conference can be picked);
+- **NHL**: East and West champions, Stanley Cup winner and the number of games in the Final, before
+  the playoffs.
+
+From the Administration page, the admin can switch the bonus off, change its points, and choose when
+picks are revealed: when they lock, or at the first game of the title series.
 
 ## Seasons
 
-The current season switches by itself on **June 1st**, once ESPN has published the schedule: week 1
+The current season switches by itself — NFL: **June 1st**; NBA and NHL: **August 1st** — once ESPN has published the schedule: week 1
 is open for picks right away. Until then, the finished season stays on screen. Past seasons remain
 available from the bottom of the standings (final standings and trophies).

@@ -18,7 +18,7 @@ export function webManifest() {
   return {
     name: APP_NAME,
     short_name: APP_SHORT_NAME,
-    description: t.common.appDescription,
+    description: t.common.appDescription(league.name),
     lang: t.common.htmlLang,
     start_url: '/',
     scope: '/',

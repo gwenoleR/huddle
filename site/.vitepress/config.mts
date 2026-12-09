@@ -10,7 +10,7 @@ const base = '/huddle/';
 const abs = (p = '') => `${origin}${base}${p.replace(/^\//, '')}`;
 
 const description =
-  'Huddle is a free, open-source NFL pick’em app you host yourself for your group of friends: pick every game, live scores, standings and trophies. No ads, no betting.';
+  'Huddle is a free, open-source NFL, NBA and NHL pick’em app you host yourself for your group of friends: pick every game, live scores, standings and trophies. No ads, no betting.';
 const ogImage = abs('og.png');
 
 /** The launch video in the home pages' header (schema.org, so search engines can show it). */
@@ -18,7 +18,7 @@ const videoJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'VideoObject',
   name: 'Huddle in 20 seconds',
-  description: 'Making a pick in one tap, live standings that move during games, and season trophies: Huddle, the self-hosted NFL pick’em app for friends.',
+  description: 'Making a pick in one tap, live standings that move during games, and season trophies: Huddle, the self-hosted NFL, NBA and NHL pick’em app for friends.',
   thumbnailUrl: [abs('video/huddle-poster.jpg')],
   contentUrl: abs('video/huddle.mp4'),
   uploadDate: '2026-11-06',
@@ -55,13 +55,13 @@ const softwareJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Huddle',
-  alternateName: 'Huddle NFL pick’em',
+  alternateName: ['Huddle NFL pick’em', 'Huddle NBA pick’em', 'Huddle NHL pick’em'],
   description,
   url: abs(),
   image: ogImage,
   screenshot: ['games', 'game', 'standings', 'recap', 'trophies'].map((s) => abs(`screens/${s}.jpg`)),
   applicationCategory: 'SportsApplication',
-  applicationSubCategory: 'NFL pick’em',
+  applicationSubCategory: 'NFL, NBA and NHL pick’em',
   operatingSystem: 'Any (web app); server: Docker on Linux (amd64, arm64)',
   softwareVersion: JSON.parse(readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')).version,
   license: 'https://opensource.org/licenses/MIT',
@@ -71,7 +71,7 @@ const softwareJsonLd = {
   codeRepository: repo,
   downloadUrl: `${repo}/releases`,
   author: { '@type': 'Person', name: 'Gwénolé', url: 'https://github.com/gwenoleR' },
-  keywords: 'NFL pick’em, NFL picks, self-hosted, open source, friends league, office pool, pronostics NFL, Docker, PWA'
+  keywords: 'NFL pick’em, NBA pick’em, NHL pick’em, NFL picks, NBA picks, hockey picks, self-hosted, open source, friends league, office pool, pronostics NFL, pronostics NBA, Docker, PWA'
 };
 
 export default defineConfig({
@@ -96,7 +96,7 @@ export default defineConfig({
     ['meta', { property: 'og:image', content: ogImage }],
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],
-    ['meta', { property: 'og:image:alt', content: 'Huddle: NFL picks with your crew, on your phone' }],
+    ['meta', { property: 'og:image:alt', content: 'Huddle: NFL, NBA and NHL picks with your crew, on your phone' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ['meta', { name: 'twitter:image', content: ogImage }],
     // Plain-text versions of the docs for AI assistants (llmstxt.org).
@@ -139,9 +139,9 @@ export default defineConfig({
       llmstxt({
         domain: origin,
         title: 'Huddle',
-        description: 'A free, open-source NFL pick’em app that a group of friends hosts itself (Docker).',
+        description: 'A free, open-source NFL, NBA and NHL pick’em app that a group of friends hosts itself (Docker).',
         details:
-          'Huddle is a self-hosted progressive web app for picking the winners of every NFL game with your friends: one tap per game, picks lock at kickoff, live scores and win probability, season and weekly standings, trophies, a shareable weekly recap image, push notifications, an end-of-season bonus. One Docker container with SQLite; game data comes from ESPN’s public API. MIT licensed, available in English and French, no ads and no betting.',
+          'Huddle is a self-hosted progressive web app for picking the winners of every NFL, NBA or NHL game with your friends (one league per instance): one tap per game, picks lock at kickoff, live scores and win probability, season and weekly standings, trophies, a shareable weekly recap image, push notifications, an end-of-season bonus. One Docker container with SQLite; game data comes from ESPN’s public API. MIT licensed, available in English and French, no ads and no betting.',
         ignoreFiles: ['fr/**']
       })
     ]
@@ -154,14 +154,14 @@ export default defineConfig({
       lang: 'fr-FR',
       title: 'Huddle',
       description:
-        'Huddle, l’appli gratuite et open source de pronostics NFL entre potes, à héberger soi-même : un prono par match, scores en direct, classement et trophées. Sans pub ni paris.',
+        'Huddle, l’appli gratuite et open source de pronostics NFL, NBA et NHL entre potes, à héberger soi-même : un prono par match, scores en direct, classement et trophées. Sans pub ni paris.',
       themeConfig: {
         nav: [
           { text: 'Documentation (en anglais)', link: '/guide/' },
           { text: 'GitHub', link: repo }
         ],
         footer: {
-          message: 'Licence MIT. Sans lien avec la NFL ni ESPN.',
+          message: 'Licence MIT. Sans lien avec la NFL, la NBA, la NHL ni ESPN.',
           copyright: 'Fait pour une bande de potes, partagé avec la vôtre.'
         },
         darkModeSwitchLabel: 'Thème',
@@ -192,6 +192,7 @@ export default defineConfig({
           text: 'Running it',
           items: [
             { text: 'Settings', link: '/guide/settings' },
+            { text: 'NFL, NBA or NHL', link: '/guide/leagues' },
             { text: 'Your group', link: '/guide/group' },
             { text: 'Updating', link: '/guide/updating' },
             { text: 'Backups & data', link: '/guide/data' }
@@ -211,7 +212,7 @@ export default defineConfig({
     editLink: { pattern: `${repo}/edit/main/site/:path`, text: 'Edit this page on GitHub' },
     search: { provider: 'local' },
     footer: {
-      message: 'MIT licensed. Not affiliated with the NFL or ESPN.',
+      message: 'MIT licensed. Not affiliated with the NFL, the NBA, the NHL or ESPN.',
       copyright: 'Made for a group of friends, shared with yours.'
     }
   }

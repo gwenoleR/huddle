@@ -1,6 +1,6 @@
 ---
-title: "Backups and where the NFL data comes from"
-description: "Back up and restore your Huddle database (one SQLite file), and learn how the NFL schedule, scores and stats sync from ESPN’s public API."
+title: "Backups and where the game data comes from"
+description: "Back up and restore your Huddle database (one SQLite file), and learn how the NFL, NBA or NHL schedule, scores and stats sync from ESPN’s public API."
 ---
 
 # Backups & data
@@ -33,9 +33,9 @@ docker compose start huddle
 
 Schedule, scores, logos and stats come from **ESPN's public but unofficial API**, called by your
 server only — phones never talk to ESPN. The full season syncs once a day, the current weeks every
-hour, and games in progress **every two minutes**. Answers are cached, and the app slows down by
+hour, and games in progress **every two minutes** (NBA and NHL schedules are read a month at a time). Answers are cached, and the app slows down by
 itself if ESPN asks it to.
 
 That API isn't documented for this use and could change: if it does, syncing stops until Huddle is
 updated (everything ESPN-related lives in one file, `server/espn.ts`). Huddle is a non-commercial
-project, not affiliated with the NFL or ESPN.
+project, not affiliated with the NFL, the NBA, the NHL or ESPN.

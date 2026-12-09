@@ -27,6 +27,10 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
 - With `GAMES_PER_WEEK`, the admin page lists each week's games: add a headline game or take one
   out until it starts (one already picked by someone stays).
 
+### Changed
+- The installed app's description names the instance's league (« Les pronos NBA de la bande »).
+- Docs and website: NFL, NBA and NHL, with a « NFL, NBA or NHL » guide page.
+
 ## [1.2.0] - 2026-12-09
 
 Following a game live is nicer, and the NFL standings by division are back in order. Nothing to do

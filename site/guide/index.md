@@ -1,6 +1,6 @@
 ---
 title: "Install Huddle with Docker in 5 minutes"
-description: "Install Huddle, the self-hosted NFL pick’em app, with Docker Compose: one file, one container, then create your group and share the link with your friends."
+description: "Install Huddle, the self-hosted NFL, NBA and NHL pick’em app, with Docker Compose: one file, one container, then create your group and share the link with your friends."
 ---
 
 # Install
@@ -20,7 +20,12 @@ echo "PUBLIC_URL=https://huddle.example.com" > .env
 ```
 
 `PUBLIC_URL` is the address everyone will type on their phone. It's the only required setting; the
-others are [optional](./settings).
+others are [optional](./settings). For an NBA or NHL group, add `LEAGUE=nba` or `LEAGUE=nhl` now,
+before creating the group ([leagues](./leagues)):
+
+```bash
+echo "LEAGUE=nba" >> .env
+```
 
 ## 2. Start it
 
