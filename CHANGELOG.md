@@ -6,6 +6,11 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-09
+
+Following a game live is nicer, and the NFL standings by division are back in order. Nothing to do
+for hosts.
+
 ### Added
 - Pull to refresh: at the top of any screen, pull down to reload what it shows.
 
@@ -68,6 +73,7 @@ has been using all season, packaged so that any group can host its own. MIT lice
 - Docker image for amd64 and arm64 on `ghcr.io/gwenoler/huddle`.
 - Upgrade safety: every release's sample database must migrate cleanly with later versions.
 
-[Unreleased]: https://github.com/gwenoleR/huddle/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/gwenoleR/huddle/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/gwenoleR/huddle/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/gwenoleR/huddle/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/gwenoleR/huddle/releases/tag/v1.0.0
