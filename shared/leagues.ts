@@ -8,7 +8,7 @@
  * play every night (calendar « days »: NBA, NHL) get Monday–Sunday weeks numbered from the first
  * regular-season game, and only a selection of headline games in each (server/selection.ts).
  */
-export type LeagueId = 'nfl';
+export type LeagueId = 'nfl' | 'nba';
 
 export interface League {
   id: LeagueId;
@@ -36,6 +36,8 @@ export interface League {
    */
   conferences: [string, string];
   titleTotalMax: number;
+  /** The end-of-season bonus exists (NFL only for now: in leagues by dates, only some playoff games are kept). */
+  bonus: boolean;
 }
 
 const HOUR = 3600_000;
@@ -56,7 +58,28 @@ export const LEAGUES: Record<LeagueId, League> = {
     seasonSwitchMonth: 5,
     playoffs: { teamsPerConference: 7, divisionWinners: 4 },
     conferences: ['AFC', 'NFC'],
-    titleTotalMax: 200
+    titleTotalMax: 200,
+    bonus: true
+  },
+  nba: {
+    id: 'nba',
+    name: 'NBA',
+    calendar: 'days',
+    // Weeks are counted by dates (see server/selection.ts): no fixed playoff weeks. These only matter
+    // for the NFL's ESPN weeks and bonus; kept out of reach.
+    lastRegularWeek: 99,
+    firstPlayoffWeek: 99,
+    semiFinalWeek: 99,
+    finalWeek: 99,
+    clock: { periods: 4, periodLength: 720, overtime: { regular: 300, playoffs: 300 } },
+    maxGameLength: 4 * HOUR,
+    // From late October to the Finals in June; the next season takes over on August 1st.
+    seasonSwitchMonth: 7,
+    // 6 teams per conference go straight to the playoffs; 7 to 10 play the play-in. Division winners get no seed.
+    playoffs: { teamsPerConference: 6, divisionWinners: 0 },
+    conferences: ['East', 'West'],
+    titleTotalMax: 400,
+    bonus: false
   }
 };
 

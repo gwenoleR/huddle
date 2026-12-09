@@ -142,16 +142,16 @@ export const nfl = {
     sacksYardsLost: 'Sacks taken',
     totalPenaltiesYards: 'Penalties',
     possessionTime: 'Time of possession'
-  },
+  } as Record<string, string>,
   /** "8 (65 yds)": number of penalties and yards lost. */
   penalties: (count: string, yards: string) => `${count} (${yards} yds)`,
   /** "32:15" stays "32:15" */
   possession: (clock: string) => clock,
 
   /** Game leaders, by category. */
-  leaderCategories: { passingYards: 'Passing', rushingYards: 'Rushing', receivingYards: 'Receiving' },
+  leaderCategories: { passingYards: 'Passing', rushingYards: 'Rushing', receivingYards: 'Receiving' } as Record<string, string>,
   /** "18/25, 245 YDS" → "18/25, 245 yds"; "12 CAR" → "12 carries"; "6 REC" → "6 rec" */
-  leaderLine: (line: string) =>
+  leaderLine: (line: string, _category?: string) =>
     line
       .replace(/(\d+) YDS/g, '$1 yds')
       .replace(/(\d+) CAR\b/g, '$1 carries')

@@ -16,6 +16,8 @@ export type BonusSettings = BonusSettingsDto;
 const DEFAULTS: BonusSettings = { enabled: true, points: { afc: 3, nfc: 3, sb: 5 }, reveal: 'wildcard' };
 
 export function bonusSettings(): BonusSettings {
+  // A league without the bonus (NBA, NHL for now): always off.
+  if (!league.bonus) return { ...DEFAULTS, enabled: false };
   try {
     const s = JSON.parse(getMeta('bonus_settings') ?? 'null');
     if (s) return { enabled: !!s.enabled, points: { ...DEFAULTS.points, ...s.points }, reveal: s.reveal === 'superbowl' ? 'superbowl' : 'wildcard' };

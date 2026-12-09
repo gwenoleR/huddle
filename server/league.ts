@@ -44,6 +44,16 @@ const ESPN: Record<LeagueId, EspnLeague> = {
       const e = nflFromAppWeek(week);
       return `seasontype=${e.seasonType}&week=${e.week}&dates=${season}`;
     }
+  },
+  nba: {
+    path: 'basketball/nba',
+    logos: 'nba',
+    // ESPN names NBA seasons after the year they end (2026-27 = 2027).
+    season: (s) => s + 1,
+    weekQuery: () => {
+      throw new Error('NBA weeks are counted by dates: read months (fetchMonth)');
+    },
+    months: [10, 11, 12, 1, 2, 3, 4, 5, 6]
   }
 };
 

@@ -20,6 +20,8 @@ type ScheduleGame = TeamSheetDto['schedule'][number];
 
 /** Adds the week without a game (bye) to the regular season, between two played or scheduled games. */
 export function withByes(schedule: ScheduleGame[]): (ScheduleGame | { bye: true; week: number })[] {
+  // Leagues played every night: a team plays several times a week, only the headline games are listed.
+  if (league.calendar === 'days') return schedule;
   const weeks = new Set(schedule.map((g) => g.week));
   const last = Math.max(0, ...schedule.filter((g) => g.week <= league.lastRegularWeek).map((g) => g.week));
   const out: (ScheduleGame | { bye: true; week: number })[] = [];

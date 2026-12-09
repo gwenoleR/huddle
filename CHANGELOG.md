@@ -6,6 +6,14 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
 
 ## [Unreleased]
 
+### Added
+- NBA: set `LEAGUE=nba` for an NBA instance (one league per instance, NFL by default). Games are
+  counted in Monday–Sunday weeks, and each week offers about ten headline games, chosen
+  automatically a week ahead (good teams, close matchups, national TV, spread over the nights;
+  `GAMES_PER_WEEK` to change the number). Match screen with win probability, basketball stats and
+  leaders; standings by conference and division. One reminder at 18:00 for the night's games. No
+  end-of-season bonus in the NBA for now.
+
 ## [1.2.0] - 2026-12-09
 
 Following a game live is nicer, and the NFL standings by division are back in order. Nothing to do

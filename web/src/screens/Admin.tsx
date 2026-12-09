@@ -5,7 +5,7 @@ import { Avatar, Button } from '../ds';
 import { api, type AdminPlayerDto, type ApiError, type BonusSettingsDto, type HistoryImportDto, type Me, type SyncStatusDto } from '../lib/api';
 import { espnLine } from '../lib/labels';
 import { dayTimeLabel } from '../lib/format';
-import { t } from '../lib/i18n';
+import { league, t } from '../lib/i18n';
 import { keys } from '../lib/queries';
 import { BackLink } from './shared';
 
@@ -20,11 +20,13 @@ export function Admin({ me, notify }: { me: Me; notify: (m: string) => void }) {
         {me.isAdmin ? (
           <>
             <Players notify={notify} meId={me.id} />
-            <Section title={t.admin.seasonSection}>
-              <div className="card">
-                <BonusAdmin notify={notify} />
-              </div>
-            </Section>
+            {league.bonus && (
+              <Section title={t.admin.seasonSection}>
+                <div className="card">
+                  <BonusAdmin notify={notify} />
+                </div>
+              </Section>
+            )}
             <Section title={t.admin.dataSection}>
               <div className="card">
                 <SyncRow notify={notify} />

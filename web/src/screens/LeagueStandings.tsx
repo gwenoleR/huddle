@@ -68,7 +68,11 @@ export function LeagueStandings({ theme, tabs }: { theme: 'dark' | 'light'; tabs
                         <span className="lg-name">
                           <b>{row.team.name}</b>
                           <span className="muted small">
-                            {i < league.playoffs.divisionWinners ? t.team.divisionWinner(row.division) : i < league.playoffs.teamsPerConference ? t.team.wildCard : row.division}
+                            {i < league.playoffs.divisionWinners
+                              ? t.team.divisionWinner(row.division)
+                              : i < league.playoffs.teamsPerConference && league.playoffs.divisionWinners
+                                ? t.team.wildCard
+                                : row.division}
                             {row.clinch === 'in' ? ` · ${t.team.clinched}` : row.clinch === 'out' ? ` · ${t.team.eliminated}` : ''}
                           </span>
                         </span>

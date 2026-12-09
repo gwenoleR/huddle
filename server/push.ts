@@ -78,8 +78,21 @@ function subscribedPlayers(): { id: number; name: string }[] {
     .all() as { id: number; name: string }[];
 }
 
-/** Reminder ~1 h before a kickoff for those who haven't picked yet. */
+/** Hour (instance time zone, TZ) of the evening reminder in leagues played at night (NBA, NHL). */
+export const EVENING_REMINDER_HOUR = 18;
+
+/**
+ * Who hasn't picked yet: ~1 h before a kickoff (NFL), or once in the early evening for the night's
+ * games (leagues played every night, whose games start between 1 and 4 am in Europe).
+ */
+function reminderWindow(now: number): [number, number] | null {
+  if (league.calendar === 'weeks') return [now + 45 * 60_000, now + 75 * 60_000];
+  return new Date(now).getHours() === EVENING_REMINDER_HOUR ? [now, now + 14 * 3600_000] : null;
+}
+
 async function reminders(now: number) {
+  const window = reminderWindow(now);
+  if (!window) return;
   const games = db
     .prepare(
       `SELECT g.id, g.kickoff, a.abbr AS away, h.abbr AS home FROM games g
@@ -87,7 +100,7 @@ async function reminders(now: number) {
        WHERE g.season = ? AND g.week >= ? AND g.status = 'scheduled' AND g.kickoff > ? AND g.kickoff <= ?
        ORDER BY g.kickoff`
     )
-    .all(currentSeason(), startWeek(), now + 45 * 60_000, now + 75 * 60_000) as { id: string; kickoff: number; away: string; home: string }[];
+    .all(currentSeason(), startWeek(), ...window) as { id: string; kickoff: number; away: string; home: string }[];
   if (!games.length) return;
 
   for (const p of subscribedPlayers()) {
