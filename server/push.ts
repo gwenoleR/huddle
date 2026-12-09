@@ -224,7 +224,7 @@ async function bonusNotifications(now: number) {
     for (const p of subscribedPlayers())
       await sendToPlayer(p.id, {
         title: t.notifications.bonusOpenTitle,
-        body: t.notifications.bonusOpenBody(max),
+        body: t.league.bonus.openBody(max),
         url: '/#/bonus',
         tag: openKey
       });

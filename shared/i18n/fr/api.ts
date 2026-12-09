@@ -37,10 +37,6 @@ export const api = {
 
   // End-of-season bonus
   bonusClosed: 'Les choix du bonus ne sont pas ouverts.',
-  bonusPickAfc: 'Choisis un champion AFC parmi les qualifiés.',
-  bonusPickNfc: 'Choisis un champion NFC parmi les qualifiés.',
-  bonusPickSuperBowl: 'Le vainqueur du Super Bowl doit être un de tes deux champions.',
-  bonusTiebreak: 'Donne un total de points entre 0 et 200.',
   bonusInvalidPoints: 'Les points doivent être des nombres entiers entre 0 et 50.',
   bonusUnknownReveal: 'Révélation inconnue.',
 

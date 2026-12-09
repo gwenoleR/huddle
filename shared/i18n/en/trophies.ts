@@ -41,9 +41,7 @@ export const trophies = {
   },
   nostradamus: {
     title: 'Nostradamus',
-    rule: 'Called the Super Bowl winner in the end-of-season bonus, before the Wild Card even started. If several got it, whoever is closest to the Super Bowl total points wins.',
-    /** gap = distance from the actual Super Bowl total points (0 = spot on). */
-    detail: (team: string, total: number, gap: number) =>
-      `Called the ${team} as champs before the Wild Card · ${total} total pts (${gap ? `off by ${gap}` : 'spot on!'})`
+    /** Rule and detail: in the league's texts (t.league.bonus.nostradamus*), they name the title game. */
+    rule: null
   }
 } satisfies Messages['trophies'];

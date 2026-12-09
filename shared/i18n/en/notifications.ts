@@ -26,8 +26,6 @@ export const notifications = {
 
   /** End-of-season bonus: opening, then a reminder before closing. */
   bonusOpenTitle: 'End-of-season bonus is open 🏆',
-  bonusOpenBody: (max: number) =>
-    `AFC champion, NFC champion and Super Bowl winner: up to ${max} pts. Pick before the Wild Card.`,
   bonusReminderTitle: 'Your end-of-season bonus 🏆',
   bonusReminderBody: (max: number) => `One hour left to pick your champions (up to ${max} pts).`
 } satisfies Messages['notifications'];

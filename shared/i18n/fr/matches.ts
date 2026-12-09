@@ -35,5 +35,4 @@ export const matches = {
   bonusMine: (lockDay: string) => `Tes choix sont faits · modifiables jusqu’au ${lockDay}`,
   bonusOpen: (max: number, lockDay: string) => `Jusqu’à ${max} pts à gagner · à choisir avant le ${lockDay}`,
   bonusRevealed: 'Les choix de la bande sont révélés',
-  bonusLocked: 'Choix verrouillés · révélés au coup d’envoi du Super Bowl'
 };

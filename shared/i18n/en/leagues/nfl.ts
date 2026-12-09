@@ -20,6 +20,49 @@ const PLAYOFF_WEEKS: Record<number, { short: string; long: string }> = {
 };
 
 export const nfl = {
+  /** End-of-season bonus: the league's own words (conferences, title game, first playoff round). */
+  bonus: {
+    /** "AFC champion"; `conf` is the conference's name. */
+    champion: (conf: string) => `${conf} champion`,
+    titleWinner: 'Super Bowl winner',
+    /** Short label of the title pick, in a pick's line: "SB: Chiefs". */
+    titleShort: 'SB',
+    titleGame: 'Super Bowl',
+    /** Rules: when picks are revealed (at the Super Bowl or the Wild Card), and the tiebreaker. */
+    rules: (revealAtTitle: boolean) =>
+      `Picks stay secret until ${revealAtTitle ? 'Super Bowl kickoff' : 'the first Wild Card game'}${
+        revealAtTitle ? ' (you can change them until the Wild Card)' : ''
+      }. If there's a tie in the final standings, whoever is closest to the total points scored in the Super Bowl wins it.`,
+    waitingText: "Picks open at the end of the regular season, once all 14 playoff teams are set. You'll get a notification.",
+    totalLabel: 'Super Bowl total points',
+    totalHelp: 'Both teams combined. Only used to break ties.',
+    totalPlaceholder: 'e.g. 47',
+    /** "Chiefs · 47 total pts" */
+    titleResult: (team: string, total: number | null) => `${team} · ${total} total pts`,
+    /** After the chosen winner: " · 47 pts" */
+    pickTotal: (total: number) => ` · ${total} pts`,
+    /** Before the reveal; `at` = kickoff day and time if known. */
+    lockedText: (at: { day: string; time: string } | null) =>
+      `The crew's picks will be revealed at Super Bowl kickoff${at ? `, ${at.day} at ${at.time}` : ''}. Bonus points will hit the standings at that moment.`,
+    lockedShort: 'Picks locked · revealed at Super Bowl kickoff',
+    /** Admin: when picks are revealed. */
+    revealFirst: 'At the Wild Card',
+    revealTitle: 'At the Super Bowl',
+    revealed: (at: 'wildcard' | 'superbowl') => `Picks revealed ${at === 'wildcard' ? 'at the Wild Card' : 'at the Super Bowl'}`,
+    revealFirstHelp: "As soon as picks lock: everyone can follow who's still alive during the playoffs.",
+    revealTitleHelp: 'At Super Bowl kickoff: suspense until the very end, bonus points added at that moment.',
+    /** Refused picks. */
+    pickChampion: (conf: string) => `Pick an ${conf} champion from the playoff teams.`,
+    pickTitle: 'Your Super Bowl winner must be one of your two champions.',
+    tiebreak: (min: number, max: number) => `Enter a point total between ${min} and ${max}.`,
+    /** Notification when picks open. */
+    openBody: (max: number) => `AFC champion, NFC champion and Super Bowl winner: up to ${max} pts. Pick before the Wild Card.`,
+    /** "Nostradamus" trophy. gap = distance from the actual Super Bowl total points (0 = spot on). */
+    nostradamusRule:
+      'Called the Super Bowl winner in the end-of-season bonus, before the Wild Card even started. If several got it, whoever is closest to the Super Bowl total points wins.',
+    nostradamusDetail: (team: string, total: number, gap: number) =>
+      `Called the ${team} as champs before the Wild Card · ${total} total pts (${gap ? `off by ${gap}` : 'spot on!'})`
+  },
   /** Standings: how the playoff field is made. */
   raceHelp:
     'In each conference, 7 teams make the playoffs: the 4 division winners (seeds 1 to 4) and the 3 best of the rest (wild cards). The 1 seed gets a first-round bye.',

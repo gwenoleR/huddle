@@ -7,6 +7,7 @@ import { useWeeks } from '../lib/data';
 import { espnLine } from '../lib/labels';
 import { dayTimeLabel, kickoffLabel } from '../lib/format';
 import { config, league, t } from '../lib/i18n';
+import { conferenceName } from '../../../shared/leagues';
 import { keys } from '../lib/queries';
 import { BackLink } from './shared';
 
@@ -235,9 +236,9 @@ function BonusAdmin({ notify }: { notify: (m: string) => void }) {
 
   const changed = draft.afc !== String(s.points.afc) || draft.nfc !== String(s.points.nfc) || draft.sb !== String(s.points.sb);
   const fields = [
-    ['afc', t.admin.bonusAfc],
-    ['nfc', t.admin.bonusNfc],
-    ['sb', t.admin.bonusSb]
+    ['afc', t.league.bonus.champion(conferenceName(league, t.league.directions, 0))],
+    ['nfc', t.league.bonus.champion(conferenceName(league, t.league.directions, 1))],
+    ['sb', t.league.bonus.titleWinner]
   ] as const;
 
   return (
@@ -293,15 +294,15 @@ function BonusAdmin({ notify }: { notify: (m: string) => void }) {
           <div className="segmented">
             {(
               [
-                ['wildcard', t.admin.revealWildcard],
-                ['superbowl', t.admin.revealSuperbowl]
+                ['wildcard', t.league.bonus.revealFirst],
+                ['superbowl', t.league.bonus.revealTitle]
               ] as const
             ).map(([v, label]) => (
               <Button
                 key={v}
                 type="button"
                 variant={s.reveal === v ? 'primary' : 'secondary'}
-                onClick={() => s.reveal !== v && save({ reveal: v }, t.admin.revealed(v))}
+                onClick={() => s.reveal !== v && save({ reveal: v }, t.league.bonus.revealed(v))}
               >
                 {label}
               </Button>
@@ -309,8 +310,8 @@ function BonusAdmin({ notify }: { notify: (m: string) => void }) {
           </div>
           <span className="small muted">
             {s.reveal === 'wildcard'
-              ? t.admin.revealWildcardHelp
-              : t.admin.revealSuperbowlHelp}
+              ? t.league.bonus.revealFirstHelp
+              : t.league.bonus.revealTitleHelp}
           </span>
         </>
       )}

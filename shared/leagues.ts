@@ -34,12 +34,12 @@ export interface League {
   playoffs: { teamsPerConference: number; divisionWinners: number; playIn: number };
   /**
    * The two conferences (ESPN abbreviations), whose champions meet in the title game: the
-   * end-of-season bonus asks for both champions, the title winner and the title game's total points
-   * (tiebreaker, up to titleTotalMax).
+   * end-of-season bonus asks for both champions, the title winner and a tiebreaker number in
+   * titleTotal: the title game's total points (NFL), the number of games in the Finals (NBA).
    */
   conferences: [string, string];
-  titleTotalMax: number;
-  /** The end-of-season bonus exists (NFL only for now: in leagues by dates, only some playoff games are kept). */
+  titleTotal: { min: number; max: number };
+  /** The end-of-season bonus exists. */
   bonus: boolean;
 }
 
@@ -61,7 +61,7 @@ export const LEAGUES: Record<LeagueId, League> = {
     seasonSwitchMonth: 5,
     playoffs: { teamsPerConference: 7, divisionWinners: 4, playIn: 0 },
     conferences: ['AFC', 'NFC'],
-    titleTotalMax: 200,
+    titleTotal: { min: 0, max: 200 },
     bonus: true
   },
   nba: {
@@ -81,10 +81,16 @@ export const LEAGUES: Record<LeagueId, League> = {
     // 6 teams per conference go straight to the playoffs; 7 to 10 play the play-in. Division winners get no seed.
     playoffs: { teamsPerConference: 6, divisionWinners: 0, playIn: 4 },
     conferences: ['East', 'West'],
-    titleTotalMax: 400,
-    bonus: false
+    titleTotal: { min: 4, max: 7 },
+    bonus: true
   }
 };
+
+/** A conference's name in the texts' language (« Est » for ESPN's « East »; AFC/NFC as they are). */
+export function conferenceName(league: League, directions: Record<string, string>, i: 0 | 1): string {
+  const abbr = league.conferences[i];
+  return directions[abbr] ?? abbr;
+}
 
 export const isLeagueId = (v: unknown): v is LeagueId => typeof v === 'string' && v in LEAGUES;
 

@@ -36,5 +36,4 @@ export const matches = {
   bonusMine: (lockDay: string) => `Your picks are in · you can change them until ${lockDay}`,
   bonusOpen: (max: number, lockDay: string) => `Up to ${max} pts up for grabs · pick before ${lockDay}`,
   bonusRevealed: "The crew's picks are revealed",
-  bonusLocked: 'Picks locked · revealed at Super Bowl kickoff'
 } satisfies Messages['matches'];

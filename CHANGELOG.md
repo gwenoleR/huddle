@@ -10,8 +10,10 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
 - NBA: set `LEAGUE=nba` for an NBA instance (one league per instance, NFL by default). Games are
   counted in Monday–Sunday weeks and every game of the week can be picked, shown as one-line match
   cards (about ten per screen). Match screen with win probability, basketball stats and leaders;
-  standings by conference and division. One reminder at 18:00 for the night's games. No
-  end-of-season bonus in the NBA for now.
+  standings by conference and division. One reminder at 18:00 for the night's games.
+- NBA end-of-season bonus: East champion, West champion and NBA champion, picked among the top 10
+  of each conference (play-in included) before the first play-in game; the number of games in the
+  Finals breaks ties. Revealed at the play-in or at Game 1 of the Finals.
 - `GAMES_PER_WEEK` (NBA): offer only that many headline games a week instead of all of them, chosen
   automatically a week ahead (good teams, close matchups, national TV, spread over the nights).
 - NBA play-in: games of the play-in are picked like playoff games; the standings mark the 7th to

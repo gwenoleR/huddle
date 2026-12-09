@@ -25,8 +25,6 @@ export const notifications = {
 
   /** End-of-season bonus: opening, then a reminder before closing. */
   bonusOpenTitle: 'Bonus de fin de saison ouvert 🏆',
-  bonusOpenBody: (max: number) =>
-    `Champion AFC, champion NFC et vainqueur du Super Bowl : jusqu'à ${max} pts. À choisir avant la Wild Card.`,
   bonusReminderTitle: 'Ton bonus de fin de saison 🏆',
   bonusReminderBody: (max: number) => `Plus qu'une heure pour choisir tes champions (jusqu'à ${max} pts).`
 };

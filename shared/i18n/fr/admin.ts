@@ -34,9 +34,6 @@ export const admin = {
   syncNow: 'Synchroniser maintenant',
 
   // End-of-season bonus
-  bonusAfc: 'Champion AFC',
-  bonusNfc: 'Champion NFC',
-  bonusSb: 'Vainqueur du Super Bowl',
   bonusScaleSaved: 'Barème du bonus enregistré',
   bonusLabel: 'Bonus de fin de saison',
   bonusOnHelp: 'Activé : visible par tous, points comptés au classement.',
@@ -48,11 +45,6 @@ export const admin = {
   pointsUnit: 'pts',
   bonusSaveScale: 'Enregistrer le barème',
   revealLabel: 'Révéler les choix de la bande',
-  revealWildcard: 'À la Wild Card',
-  revealSuperbowl: 'Au Super Bowl',
-  revealed: (at: 'wildcard' | 'superbowl') => `Choix révélés ${at === 'wildcard' ? 'à la Wild Card' : 'au Super Bowl'}`,
-  revealWildcardHelp: 'Dès la clôture des choix : on suit qui est encore en course pendant les playoffs.',
-  revealSuperbowlHelp: 'Au coup d’envoi du Super Bowl : suspense jusqu’au bout, points bonus ajoutés à ce moment-là.',
 
   // Players
   added: (name: string) => `${name} ajouté`,

@@ -10,6 +10,43 @@ import { nfl } from './nfl';
 const quarter = (p: number) => (p <= 4 ? `Q${p}` : p === 5 ? 'Prol.' : `Prol. ${p - 4}`);
 
 export const nba = {
+  /** End-of-season bonus: conference champions and NBA champion; tiebreaker = number of games in the Finals. */
+  bonus: {
+    /** « Champion de l’Est »; `conf` is the conference's name (Est, Ouest). */
+    champion: (conf: string) => `Champion de l’${conf}`,
+    titleWinner: 'Champion NBA',
+    titleShort: 'NBA',
+    titleGame: 'Finales NBA',
+    rules: (revealAtTitle: boolean) =>
+      `Les choix restent secrets jusqu’au ${revealAtTitle ? 'premier match des Finales NBA' : 'premier match du play-in'}${
+        revealAtTitle ? ' (on peut les changer jusqu’au play-in)' : ''
+      }. En cas d’égalité au classement final, le plus proche du nombre de matchs des Finales passe devant.`,
+    waitingText:
+      'Les choix s’ouvrent à la fin de la saison régulière : les 10 premiers de chaque conférence, play-in compris. Tu recevras une notification.',
+    totalLabel: 'Nombre de matchs des Finales',
+    totalHelp: 'De 4 (victoire 4-0) à 7. Sert seulement à départager les égalités.',
+    totalPlaceholder: 'ex. 6',
+    /** « Knicks en 5 matchs » */
+    titleResult: (team: string, total: number | null) => (total ? `${team} en ${total} matchs` : team),
+    /** After the chosen winner: « · en 6 » */
+    pickTotal: (total: number) => ` · en ${total}`,
+    lockedText: (at: { day: string; time: string } | null) =>
+      `Les choix de la bande seront révélés au premier match des Finales NBA${at ? `, le ${at.day} à ${at.time}` : ''}. Les points bonus arriveront au classement à ce moment-là.`,
+    lockedShort: 'Choix verrouillés · révélés au premier match des Finales',
+    revealFirst: 'Au play-in',
+    revealTitle: 'Aux Finales',
+    revealed: (at: 'wildcard' | 'superbowl') => `Choix révélés ${at === 'wildcard' ? 'au play-in' : 'aux Finales'}`,
+    revealFirstHelp: 'Dès la clôture des choix : on suit qui est encore en course pendant les playoffs.',
+    revealTitleHelp: 'Au premier match des Finales NBA : suspense jusqu’au bout, points bonus ajoutés à ce moment-là.',
+    pickChampion: (conf: string) => `Choisis un champion de l’${conf} parmi les qualifiés.`,
+    pickTitle: 'Le champion NBA doit être un de tes deux champions de conférence.',
+    tiebreak: (min: number, max: number) => `Donne un nombre de matchs entre ${min} et ${max}.`,
+    openBody: (max: number) => `Champion de l’Est, de l’Ouest et champion NBA : jusqu'à ${max} pts. À choisir avant le play-in.`,
+    nostradamusRule:
+      'Avoir annoncé le champion NBA dans le bonus de fin de saison, avant même le play-in. Si plusieurs l’ont trouvé, le plus proche du nombre de matchs des Finales l’emporte.',
+    nostradamusDetail: (team: string, total: number, gap: number) =>
+      `Les ${team} champions, annoncés avant le play-in · en ${total} matchs (${gap ? `écart ${gap}` : 'pile poil !'})`
+  },
   /** Standings: how the playoff field is made. */
   raceHelp:
     'Par conférence, les 6 premiers vont directement en playoffs. Du 7e au 10e, ils passent par le play-in, qui donne les 2 dernières places.',

@@ -109,6 +109,8 @@ export interface EspnGame {
   period: number | null;
   /** Playoff game (ESPN season type 3, or 5 = NBA play-in; for the NFL, also known from the week). */
   playoff: boolean;
+  /** Calendar « days »: a game of the title series (NBA Finals). */
+  title?: boolean;
   /** Calendar « days »: the title series is over with this game (NBA Finals won): the season is done. */
   titleDecided?: boolean;
   /** Calendar « days »: what the headline-game selection looks at (records before the game, national TV). */
@@ -150,8 +152,9 @@ export async function fetchMonth(month: string): Promise<EspnGame[]> {
         (c.competitors.find((x: any) => x.homeAway === side)?.records ?? []).find((r: any) => r.type === 'total' || r.name === 'overall')?.summary ?? null;
       const nationalTv = (c.geoBroadcasts ?? []).some((b: any) => b.market?.type === 'National');
       // The title series (NBA Finals: competition type FINAL) completed with a final game.
-      const titleDecided = g.status === 'final' && c.type?.abbreviation === 'FINAL' && c.series?.completed === true;
-      return { ...g, awayRecord: record('away'), homeRecord: record('home'), nationalTv, titleDecided };
+      const title = c.type?.abbreviation === 'FINAL';
+      const titleDecided = title && g.status === 'final' && c.series?.completed === true;
+      return { ...g, awayRecord: record('away'), homeRecord: record('home'), nationalTv, title, titleDecided };
     })
     .filter(Boolean) as EspnGame[];
 }

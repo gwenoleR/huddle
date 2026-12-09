@@ -35,9 +35,6 @@ export const admin = {
   syncNow: 'Sync now',
 
   // End-of-season bonus
-  bonusAfc: 'AFC champion',
-  bonusNfc: 'NFC champion',
-  bonusSb: 'Super Bowl winner',
   bonusScaleSaved: 'Bonus points saved',
   bonusLabel: 'End-of-season bonus',
   bonusOnHelp: 'On: visible to everyone, points count in the standings.',
@@ -49,11 +46,6 @@ export const admin = {
   pointsUnit: 'pts',
   bonusSaveScale: 'Save bonus points',
   revealLabel: "Reveal the crew's picks",
-  revealWildcard: 'At the Wild Card',
-  revealSuperbowl: 'At the Super Bowl',
-  revealed: (at: 'wildcard' | 'superbowl') => `Picks revealed ${at === 'wildcard' ? 'at the Wild Card' : 'at the Super Bowl'}`,
-  revealWildcardHelp: "As soon as picks lock: everyone can follow who's still alive during the playoffs.",
-  revealSuperbowlHelp: 'At Super Bowl kickoff: suspense until the very end, bonus points added at that moment.',
 
   // Players
   added: (name: string) => `${name} added`,

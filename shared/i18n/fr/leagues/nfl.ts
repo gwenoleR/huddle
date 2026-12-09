@@ -19,6 +19,49 @@ const PLAYOFF_WEEKS: Record<number, { short: string; long: string }> = {
 };
 
 export const nfl = {
+  /** End-of-season bonus: the league's own words (conferences, title game, first playoff round). */
+  bonus: {
+    /** « Champion AFC »; `conf` is the conference's name. */
+    champion: (conf: string) => `Champion ${conf}`,
+    titleWinner: 'Vainqueur du Super Bowl',
+    /** Short label of the title pick, in a pick's line: « SB : Chiefs ». */
+    titleShort: 'SB',
+    titleGame: 'Super Bowl',
+    /** Rules: when picks are revealed (at the Super Bowl or the Wild Card), and the tiebreaker. */
+    rules: (revealAtTitle: boolean) =>
+      `Les choix restent secrets jusqu’au ${revealAtTitle ? 'coup d’envoi du Super Bowl' : 'premier match de Wild Card'}${
+        revealAtTitle ? ' (on peut les changer jusqu’à la Wild Card)' : ''
+      }. En cas d’égalité au classement final, le plus proche du total de points marqués au Super Bowl passe devant.`,
+    waitingText: 'Les choix s’ouvrent à la fin de la saison régulière, dès que les 14 qualifiés sont connus. Tu recevras une notification.',
+    totalLabel: 'Total de points au Super Bowl',
+    totalHelp: 'Les deux équipes additionnées. Sert seulement à départager les égalités.',
+    totalPlaceholder: 'ex. 47',
+    /** « Chiefs · 47 pts au total » */
+    titleResult: (team: string, total: number | null) => `${team} · ${total} pts au total`,
+    /** After the chosen winner: « · 47 pts » */
+    pickTotal: (total: number) => ` · ${total} pts`,
+    /** Before the reveal; `at` = kickoff day and time if known. */
+    lockedText: (at: { day: string; time: string } | null) =>
+      `Les choix de la bande seront révélés au coup d’envoi du Super Bowl${at ? `, le ${at.day} à ${at.time}` : ''}. Les points bonus arriveront au classement à ce moment-là.`,
+    lockedShort: 'Choix verrouillés · révélés au coup d’envoi du Super Bowl',
+    /** Admin: when picks are revealed. */
+    revealFirst: 'À la Wild Card',
+    revealTitle: 'Au Super Bowl',
+    revealed: (at: 'wildcard' | 'superbowl') => `Choix révélés ${at === 'wildcard' ? 'à la Wild Card' : 'au Super Bowl'}`,
+    revealFirstHelp: 'Dès la clôture des choix : on suit qui est encore en course pendant les playoffs.',
+    revealTitleHelp: 'Au coup d’envoi du Super Bowl : suspense jusqu’au bout, points bonus ajoutés à ce moment-là.',
+    /** Refused picks. */
+    pickChampion: (conf: string) => `Choisis un champion ${conf} parmi les qualifiés.`,
+    pickTitle: 'Le vainqueur du Super Bowl doit être un de tes deux champions.',
+    tiebreak: (min: number, max: number) => `Donne un total de points entre ${min} et ${max}.`,
+    /** Notification when picks open. */
+    openBody: (max: number) => `Champion AFC, champion NFC et vainqueur du Super Bowl : jusqu'à ${max} pts. À choisir avant la Wild Card.`,
+    /** « Nostradamus » trophy. gap = distance from the actual Super Bowl total points (0 = spot on). */
+    nostradamusRule:
+      'Avoir annoncé le vainqueur du Super Bowl dans le bonus de fin de saison, avant même la Wild Card. Si plusieurs l’ont trouvé, le plus proche du total de points du Super Bowl l’emporte.',
+    nostradamusDetail: (team: string, total: number, gap: number) =>
+      `Les ${team} champions, annoncés avant la Wild Card · ${total} pts au total (${gap ? `écart ${gap}` : 'pile poil !'})`
+  },
   /** Standings: how the playoff field is made. */
   raceHelp:
     'Par conférence, 7 équipes vont en playoffs : les 4 vainqueurs de division (têtes de série 1 à 4) et les 3 meilleures autres (wild cards). La tête de série 1 est exemptée du premier tour.',

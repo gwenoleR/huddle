@@ -194,7 +194,7 @@ function computeTrophy(id: TrophyId, season: number): { who: string; detail: str
       const name = (db.prepare('SELECT name FROM players WHERE id = ?').get(best.playerId) as { name: string }).name;
       const team = (db.prepare('SELECT name FROM teams WHERE id = ?').get(res.sb) as { name: string } | undefined)?.name ?? '?';
       const gap = Math.abs(best.sbTotal - res.sbTotal);
-      return { who: name, detail: t.trophies.nostradamus.detail(team, best.sbTotal, gap) };
+      return { who: name, detail: t.league.bonus.nostradamusDetail(team, best.sbTotal, gap) };
     }
   }
   return null;
@@ -207,7 +207,8 @@ export function awards(season = currentSeason()): Award[] {
   return TROPHY_IDS.filter((id) => on || id !== 'nostradamus').map((id) => {
     const won = computeTrophy(id, season);
     const { title, rule } = t.trophies[id];
-    return { id, title, rule, who: won?.who ?? null, detail: won?.detail ?? null };
+    // Nostradamus names the title game: its rule is in the league's texts.
+    return { id, title, rule: rule ?? t.league.bonus.nostradamusRule, who: won?.who ?? null, detail: won?.detail ?? null };
   });
 }
 

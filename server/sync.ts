@@ -101,6 +101,7 @@ export async function syncDays(months: string[], { select, now = Date.now() }: {
 
   // The title is decided (NBA Finals won): the season is over, its recap can say so.
   if (games.some((g) => g.titleDecided)) setMeta(`season_over:${season}`, '1');
+  noteBonusDates(season, games);
 
   const regularDays = games.filter((g) => !g.playoff).map((g) => usDay(g.kickoff));
   const stored = getMeta(`first_day:${season}`);
@@ -251,6 +252,45 @@ export function syncTick(now = Date.now()) {
 /** Immediate full sync (admin button). */
 export function forceSync() {
   return exclusive(() => fullSync(Date.now()));
+}
+
+/**
+ * What the end-of-season bonus needs from ESPN, whether the games are kept or not (GAMES_PER_WEEK):
+ * the first playoff game (picks close, play-in included) and the title series (NBA Finals): its two
+ * teams (the conference champions), its first game, the games played and the champion. Merged with
+ * what earlier syncs saw (a live sync only reads the current months).
+ */
+export interface TitleSeries {
+  teams: string[];
+  firstKickoff: number | null;
+  /** Final games of the series so far (ids). */
+  played: string[];
+  winner: string | null;
+}
+
+export function titleSeries(season = currentSeason()): TitleSeries | null {
+  const raw = getMeta(`title_series:${season}`);
+  return raw ? (JSON.parse(raw) as TitleSeries) : null;
+}
+
+function noteBonusDates(season: number, games: EspnGame[]) {
+  const playoffKickoffs = games.filter((g) => g.playoff).map((g) => g.kickoff);
+  if (playoffKickoffs.length) {
+    const prev = Number(getMeta(`first_playoff:${season}`) ?? Infinity);
+    const first = Math.min(prev, ...playoffKickoffs);
+    if (first !== prev) setMeta(`first_playoff:${season}`, String(first));
+  }
+  const title = games.filter((g) => g.title);
+  if (!title.length) return;
+  const prev = titleSeries(season) ?? { teams: [], firstKickoff: null, played: [], winner: null };
+  const decided = title.find((g) => g.titleDecided);
+  const next: TitleSeries = {
+    teams: [...new Set([...prev.teams, title[0].awayId, title[0].homeId])],
+    firstKickoff: Math.min(prev.firstKickoff ?? Infinity, ...title.map((g) => g.kickoff)),
+    played: [...new Set([...prev.played, ...title.filter((g) => g.status === 'final').map((g) => g.id)])],
+    winner: decided ? (decided.winner === 'away' ? decided.awayId : decided.winner === 'home' ? decided.homeId : null) : prev.winner
+  };
+  if (JSON.stringify(next) !== JSON.stringify(prev)) setMeta(`title_series:${season}`, JSON.stringify(next));
 }
 
 // ---------- Headline games: the admin's say ----------

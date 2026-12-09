@@ -1,5 +1,6 @@
 /** End-of-season bonus: players' picks and admin settings. */
 import { league } from '../league';
+import { conferenceName } from '../../shared/leagues';
 import type { FastifyInstance } from 'fastify';
 import type { BonusDto, BonusPickDto, BonusSettingsDto, OkDto, Replies } from '../../shared/api';
 import {
@@ -72,10 +73,11 @@ export async function bonusRoutes(app: FastifyInstance) {
       const nfc = byAbbr(req.body?.nfc);
       const sb = byAbbr(req.body?.sb);
       const total = Number(req.body?.sbTotal);
-      if (!afc || !field.afc.some((t) => t.teamId === afc)) return reply.code(400).send({ error: t.api.bonusPickAfc });
-      if (!nfc || !field.nfc.some((t) => t.teamId === nfc)) return reply.code(400).send({ error: t.api.bonusPickNfc });
-      if (!sb || (sb !== afc && sb !== nfc)) return reply.code(400).send({ error: t.api.bonusPickSuperBowl });
-      if (!Number.isInteger(total) || total < 0 || total > league.titleTotalMax) return reply.code(400).send({ error: t.api.bonusTiebreak });
+      if (!afc || !field.afc.some((t) => t.teamId === afc)) return reply.code(400).send({ error: t.league.bonus.pickChampion(conferenceName(league, t.league.directions, 0)) });
+      if (!nfc || !field.nfc.some((t) => t.teamId === nfc)) return reply.code(400).send({ error: t.league.bonus.pickChampion(conferenceName(league, t.league.directions, 1)) });
+      if (!sb || (sb !== afc && sb !== nfc)) return reply.code(400).send({ error: t.league.bonus.pickTitle });
+      const { min, max } = league.titleTotal;
+      if (!Number.isInteger(total) || total < min || total > max) return reply.code(400).send({ error: t.league.bonus.tiebreak(min, max) });
       saveBonusPick({ playerId: req.me.id, afc, nfc, sb, sbTotal: total });
       return { ok: true };
     }

@@ -7,6 +7,10 @@ import { BackLink, Loading } from './shared';
 import { keys } from '../lib/queries';
 import { useBonus } from '../lib/data';
 import { league, t } from '../lib/i18n';
+import { conferenceName } from '../../../shared/leagues';
+
+/** A conference's name in the app's language (« Est »), read when drawn (the league is known by then). */
+const confName = (i: 0 | 1) => conferenceName(league, t.league.directions, i);
 
 /** End-of-season bonus: rules, picks (before the Wild Card round), then reveal and results. */
 export function Bonus({ me, theme, notify }: { me: Me; theme: 'dark' | 'light'; notify: (m: string) => void }) {
@@ -73,25 +77,25 @@ export function Bonus({ me, theme, notify }: { me: Me; theme: 'dark' | 'light'; 
         {d.phase !== 'off' && (
           <section className="card card-pad bonus-rules">
             <div className="bonus-rule">
-              <span>{t.bonus.champion(league.conferences[0])}</span>
+              <span>{t.league.bonus.champion(confName(0))}</span>
               <b>{t.bonus.points(d.points.afc)}</b>
             </div>
             <div className="bonus-rule">
-              <span>{t.bonus.champion(league.conferences[1])}</span>
+              <span>{t.league.bonus.champion(confName(1))}</span>
               <b>{t.bonus.points(d.points.nfc)}</b>
             </div>
             <div className="bonus-rule">
-              <span>{t.bonus.sbWinner}</span>
+              <span>{t.league.bonus.titleWinner}</span>
               <b>{t.bonus.points(d.points.sb)}</b>
             </div>
-            <span className="muted small">{t.bonus.rules(d.reveal === 'superbowl')}</span>
+            <span className="muted small">{t.league.bonus.rules(d.reveal === 'superbowl')}</span>
           </section>
         )}
 
         {d.phase === 'waiting' && (
           <div className="card card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <b>{t.bonus.waitingTitle}</b>
-            <span className="muted small">{t.bonus.waitingText}</span>
+            <span className="muted small">{t.league.bonus.waitingText}</span>
           </div>
         )}
 
@@ -105,7 +109,7 @@ export function Bonus({ me, theme, notify }: { me: Me; theme: 'dark' | 'light'; 
             {(['afc', 'nfc'] as const).map((conf) => (
               <section key={conf} className="bonus-conf">
                 <h2 className="section-title" style={{ margin: 0 }}>
-                  {t.bonus.champion(conf.toUpperCase())}
+                  {t.league.bonus.champion(conf === 'afc' ? confName(0) : confName(1))}
                 </h2>
                 <div className="bonus-grid">
                   {d.field![conf].map(({ seed, team }) => {
@@ -120,7 +124,9 @@ export function Bonus({ me, theme, notify }: { me: Me; theme: 'dark' | 'light'; 
                       >
                         <img src={logo(team)} alt="" width={36} height={36} />
                         <span className="bonus-team-name">{team.name}</span>
-                        <span className="muted small">{t.bonus.seed(seed)}</span>
+                        <span className="muted small">
+                          {seed > league.playoffs.teamsPerConference ? t.bonus.playIn(seed) : t.bonus.seed(seed)}
+                        </span>
                       </button>
                     );
                   })}
@@ -130,7 +136,7 @@ export function Bonus({ me, theme, notify }: { me: Me; theme: 'dark' | 'light'; 
 
             <section className="bonus-conf">
               <h2 className="section-title" style={{ margin: 0 }}>
-                {t.bonus.sbWinner}
+                {t.league.bonus.titleWinner}
               </h2>
               {!afc || !nfc ? (
                 <span className="muted small">{t.bonus.pickChampionsFirst}</span>
@@ -152,17 +158,17 @@ export function Bonus({ me, theme, notify }: { me: Me; theme: 'dark' | 'light'; 
 
             <section className="bonus-conf">
               <label htmlFor="sb-total" className="section-title" style={{ margin: 0 }}>
-                {t.bonus.totalLabel}
+                {t.league.bonus.totalLabel}
               </label>
-              <span className="muted small">{t.bonus.totalHelp}</span>
+              <span className="muted small">{t.league.bonus.totalHelp}</span>
               <input
                 id="sb-total"
                 className="bonus-total"
                 type="number"
                 inputMode="numeric"
-                min={0}
-                max={league.titleTotalMax}
-                placeholder={t.bonus.totalPlaceholder}
+                min={league.titleTotal.min}
+                max={league.titleTotal.max}
+                placeholder={t.league.bonus.totalPlaceholder}
                 value={total}
                 onChange={(e) => setTotal(e.target.value.replace(/\D/g, '').slice(0, 3))}
               />
@@ -184,16 +190,16 @@ export function Bonus({ me, theme, notify }: { me: Me; theme: 'dark' | 'light'; 
                   {t.bonus.resultsTitle}
                 </span>
                 <div className="bonus-rule">
-                  <span>{t.bonus.champion(league.conferences[0])}</span>
+                  <span>{t.league.bonus.champion(confName(0))}</span>
                   <b>{d.result.afc?.name ?? t.bonus.pending}</b>
                 </div>
                 <div className="bonus-rule">
-                  <span>{t.bonus.champion(league.conferences[1])}</span>
+                  <span>{t.league.bonus.champion(confName(1))}</span>
                   <b>{d.result.nfc?.name ?? t.bonus.pending}</b>
                 </div>
                 <div className="bonus-rule">
-                  <span>{t.bonus.superBowl}</span>
-                  <b>{d.result.sb ? t.bonus.sbResult(d.result.sb.name, d.result.sbTotal) : t.bonus.pending}</b>
+                  <span>{t.league.bonus.titleGame}</span>
+                  <b>{d.result.sb ? t.league.bonus.titleResult(d.result.sb.name, d.result.sbTotal) : t.bonus.pending}</b>
                 </div>
               </section>
             )}
@@ -202,7 +208,7 @@ export function Bonus({ me, theme, notify }: { me: Me; theme: 'dark' | 'light'; 
                 <div className="card card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <b>{t.bonus.lockedTitle}</b>
                   <span className="muted small">
-                    {t.bonus.lockedText(d.revealAt ? { day: dayLabel(d.revealAt), time: timeLabel(d.revealAt) } : null)}
+                    {t.league.bonus.lockedText(d.revealAt ? { day: dayLabel(d.revealAt), time: timeLabel(d.revealAt) } : null)}
                   </span>
                 </div>
                 <WhoChose players={d.players} me={me} locked />
@@ -238,17 +244,17 @@ function PickLine({ pick, result }: { pick: BonusPickDto; result: BonusDto['resu
   return (
     <div className="bonus-line small">
       <span className={cls(pick.afc, result.afc)}>
-        {t.bonus.pickLine(league.conferences[0], pick.afc?.name ?? '')}
+        {t.bonus.pickLine(confName(0), pick.afc?.name ?? '')}
         {mark(pick.afc, result.afc)}
       </span>
       <span className={cls(pick.nfc, result.nfc)}>
-        {t.bonus.pickLine(league.conferences[1], pick.nfc?.name ?? '')}
+        {t.bonus.pickLine(confName(1), pick.nfc?.name ?? '')}
         {mark(pick.nfc, result.nfc)}
       </span>
       <span className={cls(pick.sb, result.sb)}>
-        {t.bonus.pickLine('SB', pick.sb?.name ?? '')}
+        {t.bonus.pickLine(t.league.bonus.titleShort, pick.sb?.name ?? '')}
         {mark(pick.sb, result.sb)}
-        {t.bonus.pickTotal(pick.sbTotal)}
+        {t.league.bonus.pickTotal(pick.sbTotal)}
         {result.sbTotal != null && <span className="muted">{t.bonus.pickGap(Math.abs(pick.sbTotal - result.sbTotal))}</span>}
       </span>
     </div>

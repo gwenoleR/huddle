@@ -40,9 +40,7 @@ export const trophies = {
   },
   nostradamus: {
     title: 'Nostradamus',
-    rule: 'Avoir annoncé le vainqueur du Super Bowl dans le bonus de fin de saison, avant même la Wild Card. Si plusieurs l’ont trouvé, le plus proche du total de points du Super Bowl l’emporte.',
-    /** gap = distance from the actual Super Bowl total points (0 = spot on). */
-    detail: (team: string, total: number, gap: number) =>
-      `Les ${team} champions, annoncés avant la Wild Card · ${total} pts au total (${gap ? `écart ${gap}` : 'pile poil !'})`
+    /** Rule and detail: in the league's texts (t.league.bonus.nostradamus*), they name the title game. */
+    rule: null
   }
 };

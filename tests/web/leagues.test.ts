@@ -32,7 +32,7 @@ describe('league rules: NFL', () => {
   it('playoff field and bonus: 7 teams per conference, 4 division winners, AFC and NFC', () => {
     expect(nfl.playoffs).toEqual({ teamsPerConference: 7, divisionWinners: 4, playIn: 0 });
     expect(nfl.conferences).toEqual(['AFC', 'NFC']);
-    expect(nfl.titleTotalMax).toBe(200);
+    expect(nfl.titleTotal).toEqual({ min: 0, max: 200 });
   });
 
   it('only known leagues', () => {
