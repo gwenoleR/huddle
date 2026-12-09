@@ -17,6 +17,7 @@ import { Profile } from './screens/Profile';
 import { Season } from './screens/Season';
 import { Recap } from './screens/Recap';
 import { UpdatePrompt } from './screens/UpdatePrompt';
+import { WhatsNew } from './screens/WhatsNew';
 
 export function App() {
   const { pref, setPref, theme } = useTheme();
@@ -118,6 +119,7 @@ export function App() {
       <BottomNav active={tab} onChange={(id) => go(id)} />
       <TeamSheet me={me} theme={theme} />
       <UpdatePrompt />
+      <WhatsNew me={me} />
       {toastBox}
     </div>
   );

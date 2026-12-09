@@ -16,6 +16,7 @@ import { App } from './App';
 import { createPersister, queryClient } from './lib/queries';
 import { APP_VERSION } from './lib/version';
 import { loadConfig } from './lib/i18n';
+import { noteReturningPhone } from './lib/news';
 
 registerSW({ immediate: true });
 
@@ -38,6 +39,9 @@ if ((navigator as any).standalone === true) {
   check();
   addEventListener('resize', check);
 }
+
+// Before anything is stored: was the app already used on this phone (for the « what's new » sheet)?
+noteReturningPhone();
 
 // The cache kept on the phone is dropped on every new version (the data format may have changed).
 const persister = createPersister();

@@ -1528,3 +1528,32 @@ button.lg-row {
 .league-chip:disabled {
   cursor: default;
 }
+
+/* What's new */
+.news-logos {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: center;
+}
+.news-points {
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.news-points li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-200);
+  font-size: 15px;
+  line-height: 20px;
+}
+.news-points .muted {
+  font-size: 14px;
+}

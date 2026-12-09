@@ -16,6 +16,9 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
   only show in the standings of the leagues you play and only get their notifications (picking a game
   of a league brings you back). When the group plays several leagues, notifications name their league
   and open the app on it.
+- A "what's new" sheet, once per phone, for those coming back after the update: the new leagues, how
+  to switch, "My leagues". The admin gets it right away, with a button to choose the group's leagues;
+  the others once the group plays several leagues.
 
 ### Changed
 - The database now records each game's, team's, bonus pick's and starting points' league, and the
