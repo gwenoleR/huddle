@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Avatar, Button } from '../ds';
 import { api, ApiError, type Me, type PlayerLite } from '../lib/api';
-import { config, t } from '../lib/i18n';
+import { config, switchLeague, t } from '../lib/i18n';
+import type { LeagueId } from '../../../shared/leagues';
+import { LeaguePicker } from './LeaguePicker';
 
 export function Login({ onLogged }: { onLogged: (me: Me) => void }) {
   const [players, setPlayers] = useState<PlayerLite[] | null>(null);
   const [who, setWho] = useState<PlayerLite | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Group creation: the leagues it plays, chosen between the first name and the code. */
+  const [leagues, setLeagues] = useState<LeagueId[] | null>(null);
   // Empty database (fresh install): create the group, its creator becomes the admin.
   const setup = players?.length === 0;
 
@@ -16,7 +20,12 @@ export function Login({ onLogged }: { onLogged: (me: Me) => void }) {
       .catch((e) => setError(e.message));
   }, []);
 
-  if (who) return <PinStep player={who} setup={setup} onBack={() => setWho(null)} onLogged={onLogged} />;
+  const restart = () => {
+    setWho(null);
+    setLeagues(null);
+  };
+  if (who && (!setup || leagues)) return <PinStep player={who} setup={setup} leagues={leagues ?? undefined} onBack={restart} onLogged={onLogged} />;
+  if (setup && who) return <SetupLeagues onBack={restart} onNext={setLeagues} />;
   if (setup) return <SetupName onNext={(name) => setWho({ id: 0, name, hasPin: false })} />;
 
   return (
@@ -80,15 +89,48 @@ function SetupName({ onNext }: { onNext: (name: string) => void }) {
   );
 }
 
+/** Group creation: which leagues the group plays (the instance's league ticked to start with). */
+function SetupLeagues({ onBack, onNext }: { onBack: () => void; onNext: (ids: LeagueId[]) => void }) {
+  const [ids, setIds] = useState<LeagueId[]>(config.leagues?.length ? config.leagues : [config.league]);
+  return (
+    <div className="app">
+      <main className="login">
+        <div>
+          <button type="button" className="back" onClick={onBack}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            {t.login.changeName}
+          </button>
+        </div>
+        <header style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span className="brand-line">{config.appName.toLocaleUpperCase(t.common.locale)}</span>
+          <h1 className="display">{t.login.setupLeaguesTitle}</h1>
+          <p className="muted" style={{ margin: 0, fontSize: 15, fontWeight: 500 }}>
+            {t.login.setupLeaguesHelp}
+          </p>
+        </header>
+        <LeaguePicker value={ids} onChange={setIds} />
+        <Button block disabled={!ids.length} onClick={() => onNext(ids)}>
+          {t.login.next}
+        </Button>
+      </main>
+    </div>
+  );
+}
+
 function PinStep({
   player,
   setup = false,
+  leagues,
   onBack,
   onLogged
 }: {
   player: PlayerLite;
   /** Group creation: the confirmed code creates the admin player. */
   setup?: boolean;
+  /** Group creation: the leagues it plays. */
+  leagues?: LeagueId[];
   onBack: () => void;
   onLogged: (me: Me) => void;
 }) {
@@ -125,8 +167,11 @@ function PinStep({
       }
       setBusy(true);
       try {
-        if (setup) await api('/setup', { method: 'POST', body: { name: player.name, pin: code } });
-        else await api('/login', { method: 'POST', body: { playerId: player.id, pin: code } });
+        if (setup) {
+          await api('/setup', { method: 'POST', body: { name: player.name, pin: code, leagues } });
+          // The app starts again on the group's first league, with that league's settings.
+          if (leagues?.length) return switchLeague(leagues[0]);
+        } else await api('/login', { method: 'POST', body: { playerId: player.id, pin: code } });
         onLogged(await api<Me>('/me'));
       } catch (e) {
         fail(e instanceof ApiError ? e.message : t.common.errors.unexpected);
@@ -134,7 +179,7 @@ function PinStep({
         setBusy(false);
       }
     },
-    [creating, first, player.id, player.name, setup, onLogged]
+    [creating, first, player.id, player.name, setup, leagues, onLogged]
   );
 
   const press = useCallback(

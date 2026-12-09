@@ -1,8 +1,8 @@
 /** Administration: players, PINs, history and ESPN sync. */
 import type { FastifyInstance } from 'fastify';
 import type { AdminPlayerDto, HistoryImportDto, OkDto, Replies, SelectionDto, SyncStatusDto } from '../../shared/api';
-import { isLeagueId, type LeagueId } from '../../shared/leagues';
-import { db, enabledLeagues, setEnabledLeagues, setStartPoints } from '../db';
+import type { LeagueId } from '../../shared/leagues';
+import { db, enabledLeagues, parseLeagues, setEnabledLeagues, setStartPoints } from '../db';
 import { currentSeason, t, weekLabel } from '../config';
 import { inLeague, league } from '../league';
 import { teamDto, teamsById } from './dto';
@@ -63,9 +63,8 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get<{ Reply: { leagues: LeagueId[] } }>('/api/admin/leagues', { preHandler: requireAdmin }, async () => ({ leagues: enabledLeagues() }));
 
   app.put<{ Body: { leagues?: unknown }; Reply: Replies<{ leagues: LeagueId[] }> }>('/api/admin/leagues', { preHandler: requireAdmin }, async (req, reply) => {
-    const raw = req.body?.leagues;
-    const ids = Array.isArray(raw) ? [...new Set(raw)] : [];
-    if (!ids.length || !ids.every((x): x is LeagueId => typeof x === 'string' && isLeagueId(x))) return reply.code(400).send({ error: t.api.invalidLeagues });
+    const ids = parseLeagues(req.body?.leagues);
+    if (!ids) return reply.code(400).send({ error: t.api.invalidLeagues });
     setEnabledLeagues(ids);
     return { leagues: ids };
   });

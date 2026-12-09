@@ -19,6 +19,9 @@ export const profile = {
   byWeekHelp: (playoffs: number) => `En vert, les semaines à 70 % ou plus. En playoffs, un bon prono vaut ${common.points(playoffs)}.`,
 
   settings: 'Réglages',
+  league: 'Ligue',
+  leagueSheetTitle: 'Changer de ligue',
+  leagueSheetClose: 'Fermer',
   theme: 'Thème',
   themeDark: 'Nuit',
   themeLight: 'Jour',

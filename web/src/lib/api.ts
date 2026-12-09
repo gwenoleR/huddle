@@ -1,4 +1,4 @@
-import { t } from './i18n';
+import { leagueHeaders, t } from './i18n';
 
 export class ApiError extends Error {
   constructor(
@@ -26,7 +26,7 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
   try {
     res = await fetch(`/api${path}`, {
       method: opts.method ?? 'GET',
-      headers: opts.body !== undefined ? { 'content-type': 'application/json' } : undefined,
+      headers: { ...leagueHeaders(), ...(opts.body !== undefined ? { 'content-type': 'application/json' } : {}) },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       credentials: 'same-origin'
     });

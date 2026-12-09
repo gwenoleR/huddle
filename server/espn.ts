@@ -120,6 +120,11 @@ export interface EspnGame {
   nationalTv?: boolean;
 }
 
+/** A league's own logo (NFL shield…), light or dark background version. */
+export function leagueLogoUrl(id: string, dark = false) {
+  return `https://a.espncdn.com/i/teamlogos/leagues/500${dark ? '-dark' : ''}/${id}.png`;
+}
+
 export function logoUrl(abbr: string, dark = false) {
   return `https://a.espncdn.com/i/teamlogos/${espnLeague.logos}/500${dark ? '-dark' : ''}/scoreboard/${abbr.toLowerCase()}.png`;
 }

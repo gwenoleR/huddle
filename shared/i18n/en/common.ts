@@ -25,6 +25,7 @@ export const common = {
   appShortName: 'Huddle',
   /** "NBA picks with your crew" (installed app, page description). */
   appDescription: (league: string) => `${league} picks with your crew`,
+  leagueBlurb: { nfl: 'American football · one slate a week', nba: 'Basketball · games every night', nhl: 'Hockey · games every night' },
 
   count,
   pronos: (n: number) => count(n, 'pick'),

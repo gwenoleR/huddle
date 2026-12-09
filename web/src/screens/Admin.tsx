@@ -6,8 +6,9 @@ import { api, type AdminPlayerDto, type ApiError, type BonusSettingsDto, type Hi
 import { useWeeks } from '../lib/data';
 import { espnLine } from '../lib/labels';
 import { dayTimeLabel, kickoffLabel } from '../lib/format';
-import { config, league, t } from '../lib/i18n';
-import { conferenceName } from '../../../shared/leagues';
+import { config, league, setGroupLeagues, t } from '../lib/i18n';
+import { conferenceName, type LeagueId } from '../../../shared/leagues';
+import { LeaguePicker } from './LeaguePicker';
 import { keys } from '../lib/queries';
 import { BackLink } from './shared';
 
@@ -21,16 +22,19 @@ export function Admin({ me, notify }: { me: Me; notify: (m: string) => void }) {
         <h1 className="h1">{t.admin.title}</h1>
         {me.isAdmin ? (
           <>
+            <Section title={t.admin.leaguesSection}>
+              <LeaguesAdmin notify={notify} />
+            </Section>
             <Players notify={notify} meId={me.id} />
             {league.bonus && (
-              <Section title={t.admin.seasonSection}>
+              <Section title={seasonTitle()}>
                 <div className="card">
                   <BonusAdmin notify={notify} />
                 </div>
               </Section>
             )}
             {league.calendar === 'days' && config.headlineGames && (
-              <Section title={t.admin.seasonSection}>
+              <Section title={seasonTitle()}>
                 <SelectionAdmin notify={notify} />
               </Section>
             )}
@@ -46,6 +50,54 @@ export function Admin({ me, notify }: { me: Me; notify: (m: string) => void }) {
         )}
       </main>
     </div>
+  );
+}
+
+/** « Saison », or « Saison · NBA » when the group plays several leagues (these settings are the league's). */
+const seasonTitle = () => (config.leagues.length > 1 ? `${t.admin.seasonSection} · ${league.name}` : t.admin.seasonSection);
+
+/** Leagues the group plays. */
+function LeaguesAdmin({ notify }: { notify: (m: string) => void }) {
+  const [saved, setSaved] = useState<LeagueId[] | null>(null);
+  const [ids, setIds] = useState<LeagueId[]>([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api<{ leagues: LeagueId[] }>('/admin/leagues')
+      .then((x) => {
+        setSaved(x.leagues);
+        setIds(x.leagues);
+      })
+      .catch(() => {});
+  }, []);
+  if (!saved) return null;
+  const changed = ids.join() !== saved.join();
+
+  async function save() {
+    setBusy(true);
+    try {
+      const x = await api<{ leagues: LeagueId[] }>('/admin/leagues', { method: 'PUT', body: { leagues: ids } });
+      setSaved(x.leagues);
+      notify(t.admin.leaguesSaved);
+      setGroupLeagues(x.leagues);
+    } catch (e) {
+      notify((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <LeaguePicker value={ids} onChange={setIds} />
+      <p className="muted small" style={{ margin: 0 }}>
+        {t.admin.leaguesHelp}
+      </p>
+      {changed && (
+        <Button block disabled={busy || !ids.length} onClick={save}>
+          {t.admin.leaguesSave}
+        </Button>
+      )}
+    </>
   );
 }
 

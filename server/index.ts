@@ -7,7 +7,8 @@ import { HOST, PORT, PUBLIC_URL, SYNC_ENABLED, WEB_DIR, currentSeason, t } from 
 import { db, enabledLeagues, startWeek } from './db';
 import { withLeague } from './league';
 import { routes } from './routes';
-import { LOGO_DIR, moveLegacyLogos, syncTick } from './sync';
+import { LOGO_DIR, downloadLeagueLogos, moveLegacyLogos, syncTick } from './sync';
+import { LEAGUES } from '../shared/leagues';
 import { notificationsTick } from './push';
 import { bonusTick } from './bonus';
 import { resetIfNewVersion } from './espnCache';
@@ -22,6 +23,7 @@ await app.register(routes);
 
 mkdirSync(LOGO_DIR, { recursive: true });
 moveLegacyLogos();
+if (SYNC_ENABLED) void downloadLeagueLogos(Object.keys(LEAGUES));
 await app.register(fastifyStatic, {
   root: LOGO_DIR,
   prefix: '/logos/',

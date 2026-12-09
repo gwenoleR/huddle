@@ -6,7 +6,8 @@ import { useProfile } from '../lib/data';
 import { disablePush, enablePush, isIos, isStandalone, pushState, type PushState } from '../lib/push';
 import type { ThemePref } from '../lib/theme';
 import { APP_VERSION, reloadLatest } from '../lib/version';
-import { config, t } from '../lib/i18n';
+import { config, league, switchLeague, t } from '../lib/i18n';
+import { LEAGUES } from '../../../shared/leagues';
 import { Loading } from './shared';
 
 export function Profile({
@@ -92,6 +93,18 @@ export function Profile({
             {t.profile.settings}
           </h2>
           <div className="card">
+            {config.leagues.length > 1 && (
+              <div className="settings-row">
+                <span className="label">{t.profile.league}</span>
+                <div className="segmented">
+                  {config.leagues.map((id) => (
+                    <Button key={id} variant={league.id === id ? 'primary' : 'secondary'} onClick={() => league.id !== id && switchLeague(id)}>
+                      {LEAGUES[id].name}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="settings-row">
               <span className="label">{t.profile.theme}</span>
               <div className="segmented">

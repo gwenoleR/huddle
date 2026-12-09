@@ -6,6 +6,10 @@ export const admin = {
   title: 'Administration',
   adminsOnly: 'Réservé aux admins du groupe.',
   seasonSection: 'Saison',
+  leaguesSection: 'Ligues jouées',
+  leaguesHelp: 'Chacun passe de l’une à l’autre depuis son profil. Retirer une ligue garde ses pronos : il suffit de la recocher.',
+  leaguesSave: 'Enregistrer',
+  leaguesSaved: 'Ligues enregistrées',
   /** Leagues played every night: the week's headline games. */
   selectionTitle: 'Affiches de la semaine',
   selectionHelp:

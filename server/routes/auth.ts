@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { HealthDto, Me, OkDto, PlayerLite, Replies } from '../../shared/api';
 import { LOCK_MINUTES, MAX_ATTEMPTS, clientIp, createSession, destroySession, hashPin, ipBlocked, isValidPin, recordIpFailure, verifyPin } from '../auth';
 import { APP_VERSION, t } from '../config';
-import { db } from '../db';
+import { db, parseLeagues, setEnabledLeagues } from '../db';
 import { requireAuth } from './guards';
 
 interface PlayerRow {
@@ -28,15 +28,19 @@ export async function authRoutes(app: FastifyInstance) {
   );
 
   // First launch, empty database: the first visitor creates the group and becomes its admin.
-  app.post<{ Body: { name?: string; pin?: string }; Reply: Replies<OkDto> }>('/api/setup', async (req, reply) => {
+  // The leagues it plays come along (the instance's league if none).
+  app.post<{ Body: { name?: string; pin?: string; leagues?: unknown }; Reply: Replies<OkDto> }>('/api/setup', async (req, reply) => {
     const name = String(req.body?.name ?? '').trim();
     const pin = req.body?.pin;
+    const leagues = req.body?.leagues === undefined ? null : parseLeagues(req.body.leagues);
     if (!name || name.length > 30) return reply.code(400).send({ error: t.api.invalidName });
     if (!isValidPin(pin)) return reply.code(400).send({ error: t.api.invalidPin });
+    if (leagues === undefined) return reply.code(400).send({ error: t.api.invalidLeagues });
     if (db.prepare('SELECT 1 FROM players LIMIT 1').get()) return reply.code(409).send({ error: t.api.groupExists });
     const { lastInsertRowid } = db
       .prepare('INSERT INTO players (name, is_admin, pin_hash, created_at) VALUES (?, 1, ?, ?)')
       .run(name, hashPin(pin), Date.now());
+    if (leagues) setEnabledLeagues(leagues);
     createSession(reply, Number(lastInsertRowid));
     return { ok: true, created: true };
   });

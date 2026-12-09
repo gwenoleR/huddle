@@ -53,6 +53,10 @@ describe('fresh install', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     act(() => button('Continuer').click());
+    // Which leagues: the instance's one is ticked; add the NBA.
+    expect(el.textContent).toContain('Quelles ligues joue la bande ?');
+    act(() => [...el.querySelectorAll<HTMLButtonElement>('.league-option')][1].click());
+    act(() => button('Continuer').click());
     expect(el.textContent).toContain('Choisis ton code');
 
     await typePin('4321');
@@ -60,8 +64,10 @@ describe('fresh install', () => {
     await typePin('4321');
 
     const setup = fetchMock.mock.calls.find(([url]) => url === '/api/setup')!;
-    expect(JSON.parse(setup[1]!.body as string)).toEqual({ name: 'Léa', pin: '4321' });
-    expect(onLogged).toHaveBeenCalledWith({ id: 1, name: 'Léa', isAdmin: true });
+    expect(JSON.parse(setup[1]!.body as string)).toEqual({ name: 'Léa', pin: '4321', leagues: ['nfl', 'nba'] });
+    // The app starts again on the group's first league (a page reload, not done by jsdom).
+    expect(location.hash).toBe('#/matches');
+    expect(onLogged).not.toHaveBeenCalled();
   });
 
   it('group already created: the player list, no creation', async () => {

@@ -8,7 +8,8 @@
  * - The cache is kept on the phone (localStorage): on open, the app shows the state from the
  *   last visit while the new one arrives.
  */
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, hashKey } from '@tanstack/react-query';
+import { league } from './i18n';
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 import { ApiError, type GameDto } from './api';
 
@@ -69,7 +70,9 @@ export const queryClient = new QueryClient({
       // Kept 24 h, to show right away on the next open.
       gcTime: 24 * HOUR,
       retry: shouldRetry,
-      refetchOnWindowFocus: true
+      refetchOnWindowFocus: true,
+      // Each league has its own data: the same key (« weeks ») is stored once per league.
+      queryKeyHashFn: (key) => hashKey([league.id, ...key])
     }
   }
 });

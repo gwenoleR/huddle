@@ -20,6 +20,9 @@ export const profile = {
   byWeekHelp: (playoffs: number) => `Weeks at 70% or better are in green. In the playoffs, a correct pick is worth ${common.points(playoffs)}.`,
 
   settings: 'Settings',
+  league: 'League',
+  leagueSheetTitle: 'Switch league',
+  leagueSheetClose: 'Close',
   theme: 'Theme',
   themeDark: 'Dark',
   themeLight: 'Light',

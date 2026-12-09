@@ -15,7 +15,7 @@ const Fastify = (await import('fastify')).default;
 const cookie = (await import('@fastify/cookie')).default;
 const { routes } = await import('../../server/routes');
 const { seasonAt } = await import('../../server/config');
-const { startWeek } = await import('../../server/db');
+const { enabledLeagues, startWeek } = await import('../../server/db');
 const { DAY, NOW, addGame, db, pick, resetDb } = await import('./helpers');
 
 const app = Fastify();
@@ -51,11 +51,15 @@ describe('fresh install', () => {
     expect((await call('POST', '/api/setup', undefined, { name: ' ', pin: '1234' })).statusCode).toBe(400);
     expect((await call('POST', '/api/setup', undefined, { name: 'Léa', pin: '12' })).statusCode).toBe(400);
     expect((await call('POST', '/api/players')).statusCode).toBe(404);
+    expect((await call('POST', '/api/setup', undefined, { name: 'Léa', pin: '4321', leagues: ['mlb'] })).statusCode).toBe(400);
+    expect((await call('POST', '/api/setup', undefined, { name: 'Léa', pin: '4321', leagues: [] })).statusCode).toBe(400);
   });
 
   it('the first visitor creates the group, becomes its admin and stays logged in', async () => {
-    const res = await call('POST', '/api/setup', undefined, { name: ' Léa ', pin: '4321' });
+    const res = await call('POST', '/api/setup', undefined, { name: ' Léa ', pin: '4321', leagues: ['nfl', 'nba'] });
     expect(res.json()).toEqual({ ok: true, created: true });
+    // The leagues the group plays, chosen at creation.
+    expect(enabledLeagues()).toEqual(['nfl', 'nba']);
     admin = sessionOf(res);
     expect((await call('GET', '/api/me', admin)).json()).toMatchObject({ name: 'Léa', isAdmin: true });
     expect((await call('GET', '/api/players')).json()).toEqual([{ id: idOf('Léa'), name: 'Léa', hasPin: true }]);

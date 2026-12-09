@@ -6,6 +6,13 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
 
 ## [Unreleased]
 
+### Added
+- One group, several leagues: when creating the group, its admin picks the leagues it plays (NFL, NBA,
+  NHL, any mix), and can change them later in the admin. Everyone switches league from the league
+  button at the top of the Matches and Standings screens (it opens the list of the group's leagues),
+  or from their profile; each phone remembers
+  its league, with its own games, standings and bonus.
+
 ### Changed
 - The database now records each game's, team's, bonus pick's and starting points' league, and the
   settings that belong to a league (bonus, start week, headline games…) are kept per league: the

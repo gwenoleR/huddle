@@ -9,6 +9,8 @@ export const login = {
   setupHelp: "You'll be the admin: you can add your crew from your profile afterwards.",
   setupName: 'Your first name',
   next: 'Continue',
+  setupLeaguesTitle: 'Which leagues does the crew play?',
+  setupLeaguesHelp: 'One or more: everyone switches between them from their profile. You can change this later in the admin.',
 
   retypeToConfirm: 'Type it again to confirm',
   pinMismatch: "The two PINs don't match. Let's try again.",

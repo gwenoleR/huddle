@@ -49,7 +49,8 @@ describe('settings at app startup', () => {
   it('first launch: the server\'s, kept for later', async () => {
     const i18n = await fresh();
     await i18n.loadConfig(ok(CONFIG));
-    expect(i18n.config).toEqual(CONFIG);
+    // A server from before leagues: the NFL, alone.
+    expect(i18n.config).toEqual({ ...CONFIG, league: 'nfl', leagues: ['nfl'] });
     expect(document.title).toBe('Les Gros Pronos');
     expect(document.documentElement.lang).toBe('fr');
     expect(JSON.parse(localStorage.getItem('prono-config')!)).toEqual(CONFIG);
@@ -77,6 +78,62 @@ describe('settings at app startup', () => {
     const i18n = await fresh();
     await i18n.loadConfig(ok(CONFIG));
     expect(i18n.config.appName).toBe('Les Gros Pronos');
+  });
+});
+
+describe('league chosen on this phone', () => {
+  const SERVER = { ...CONFIG, league: 'nfl', leagues: ['nfl', 'nba'] };
+
+  it('none chosen: no header, the server decides, settings under the plain key', async () => {
+    const i18n = await fresh();
+    expect(i18n.leagueHeaders()).toEqual({});
+    await i18n.loadConfig(ok(SERVER));
+    expect(i18n.league.id).toBe('nfl');
+    expect(i18n.config.leagues).toEqual(['nfl', 'nba']);
+    expect(localStorage.getItem('prono-config')).not.toBeNull();
+  });
+
+  it('switching: remembered, the app starts again on the games; requests and settings follow that league', async () => {
+    let i18n = await fresh();
+    const reload = vi.fn();
+    i18n.switchLeague('nba', '#/matches', reload);
+    expect(reload).toHaveBeenCalled();
+    expect(location.hash).toBe('#/matches');
+    expect(i18n.leagueHeaders()).toEqual({ 'x-league': 'nba' });
+
+    // After the reload.
+    i18n = await fresh();
+    let asked: Record<string, string> | undefined;
+    await i18n.loadConfig(async () => {
+      asked = i18n.leagueHeaders();
+      return new Response(JSON.stringify({ ...SERVER, league: 'nba' }));
+    });
+    expect(asked).toEqual({ 'x-league': 'nba' });
+    expect(i18n.league.id).toBe('nba');
+    expect(JSON.parse(localStorage.getItem('prono-config:nba')!).league).toBe('nba');
+  });
+
+  it('a league the group no longer plays: forgotten, back to the first one next time', async () => {
+    localStorage.setItem('prono-league', 'nhl');
+    const i18n = await fresh();
+    await i18n.loadConfig(ok(SERVER)); // the server answers with its first league
+    expect(i18n.chosenLeague()).toBeNull();
+  });
+
+  it('the admin removes the league in use: the phone moves to the first one left', async () => {
+    localStorage.setItem('prono-league', 'nba');
+    const i18n = await fresh();
+    await i18n.loadConfig(ok({ ...SERVER, league: 'nba' }));
+    i18n.setGroupLeagues(['nba', 'nhl']);
+    expect(i18n.config.leagues).toEqual(['nba', 'nhl']);
+    expect(i18n.chosenLeague()).toBe('nba');
+    // jsdom has no page reload: only the choice is checked.
+    try {
+      i18n.setGroupLeagues(['nhl']);
+    } catch {
+      /* location.reload is not implemented in jsdom */
+    }
+    expect(i18n.chosenLeague()).toBe('nhl');
   });
 });
 

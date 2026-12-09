@@ -16,6 +16,8 @@ export const common = {
   appShortName: 'Huddle',
   /** « Les pronos NBA de la bande » (installed app, page description). */
   appDescription: (league: string) => `Les pronos ${league} de la bande`,
+  /** One line per league, where the group picks its leagues. */
+  leagueBlurb: { nfl: 'Football américain · une journée par semaine', nba: 'Basket · des matchs tous les soirs', nhl: 'Hockey · des matchs tous les soirs' },
 
   count,
   pronos: (n: number) => count(n, 'prono'),

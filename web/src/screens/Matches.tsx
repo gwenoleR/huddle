@@ -8,6 +8,7 @@ import { go } from '../lib/router';
 import { detailLabel } from '../lib/labels';
 import { useScrollMemory } from '../lib/scrollMemory';
 import { cardStatus, Loading, toTeam } from './shared';
+import { LeagueSwitch } from './LeaguePicker';
 
 export function Matches({
   routeWeek,
@@ -56,9 +57,10 @@ export function Matches({
   return (
     <div className="screen-inner" ref={root}>
       <header className="head">
-        <span className="eyebrow">
-          {t.matches.eyebrow(weeks.season, playoffs)}
-        </span>
+        <div className="head-top">
+          <span className="eyebrow">{t.matches.eyebrow(weeks.season, playoffs)}</span>
+          <LeagueSwitch />
+        </div>
         <div className="head-row">
           <h1 className="h1">{data.label}</h1>
           {counted && data.games.length > 0 && (

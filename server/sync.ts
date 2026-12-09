@@ -7,7 +7,7 @@ export type SyncStatus = Omit<SyncStatusDto, 'espn'>;
 import { db, getMeta, setMeta, transaction } from './db';
 import { seasonWeeks } from '../shared/leagues';
 import { LEAGUE_ID, espnLeague, inLeague, league, leagueId, leagueKey } from './league';
-import { fetchMonth, fetchTeams, fetchWeek, logoUrl, type EspnGame } from './espn';
+import { fetchMonth, fetchTeams, fetchWeek, leagueLogoUrl, logoUrl, type EspnGame } from './espn';
 import { selectGames, usDay, weekOfDay, weekStart, winPct } from './selection';
 import { cached } from './espnCache';
 
@@ -23,6 +23,26 @@ export function moveLegacyLogos() {
   const dir = path.join(LOGO_DIR, LEAGUE_ID);
   mkdirSync(dir, { recursive: true });
   for (const f of files) renameSync(path.join(LOGO_DIR, f), path.join(dir, f));
+}
+
+/**
+ * The leagues' own logos (logos/leagues/nfl.png…), all of them: the group picks among every league
+ * when it is created. Downloaded once; if ESPN can't be reached, the app shows the names alone.
+ */
+export async function downloadLeagueLogos(ids: string[], fetchFn: typeof fetch = fetch) {
+  const dir = path.join(LOGO_DIR, 'leagues');
+  mkdirSync(dir, { recursive: true });
+  for (const id of ids)
+    for (const dark of [false, true]) {
+      const file = path.join(dir, `${id}${dark ? '-dark' : ''}.png`);
+      if (existsSync(file)) continue;
+      try {
+        const res = await fetchFn(leagueLogoUrl(id, dark), { signal: AbortSignal.timeout(15_000) });
+        if (res.ok) writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+      } catch (e) {
+        console.warn(`[sync] ${id} league logo unavailable`, (e as Error).message);
+      }
+    }
 }
 
 const HOUR = 60 * 60_000;

@@ -8,7 +8,12 @@ import { Admin } from '../../web/src/screens/Admin';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 /** Fake server: just what the admin page reads on load. */
-const fetchMock = vi.fn(async (url: string) => {
+let leagues = ['nfl'];
+const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+  if (url === '/api/admin/leagues') {
+    if (init?.method === 'PUT') leagues = JSON.parse(init.body as string).leagues;
+    return new Response(JSON.stringify({ leagues }));
+  }
   if (url === '/api/admin/players')
     return new Response(
       JSON.stringify([
@@ -47,12 +52,30 @@ async function render(isAdmin: boolean) {
 }
 
 describe('Admin page', () => {
-  it('three sections: players, season, data', async () => {
+  it('four sections: leagues, players, season, data', async () => {
     await render(true);
     const titles = [...el.querySelectorAll('.section-title')].map((h) => h.textContent);
-    expect(titles).toEqual(['Joueurs · 2', 'Saison', 'Données']);
+    expect(titles).toEqual(['Ligues jouées', 'Joueurs · 2', 'Saison', 'Données']);
     expect(el.textContent).toContain('pas encore connecté · 5 pts de départ');
     expect(el.textContent).toContain('Importer l’historique');
+  });
+
+  it('leagues played: ticked ones come from the server; saving appears once something changed', async () => {
+    leagues = ['nfl'];
+    await render(true);
+    const options = () => [...el.querySelectorAll<HTMLButtonElement>('.league-option')];
+    expect(options().map((b) => [b.querySelector('.league-option-name')!.textContent, b.getAttribute('aria-pressed')])).toEqual([
+      ['NFL', 'true'],
+      ['NBA', 'false'],
+      ['NHL', 'false']
+    ]);
+    const save = () => [...el.querySelectorAll('button')].find((b) => b.textContent === 'Enregistrer');
+    expect(save()).toBeUndefined();
+    await act(async () => options()[1].click());
+    await act(async () => save()!.click());
+    const put = fetchMock.mock.calls.find(([url, init]) => url === '/api/admin/leagues' && init?.method === 'PUT')!;
+    expect(JSON.parse(put[1]!.body as string)).toEqual({ leagues: ['nfl', 'nba'] });
+    expect(save()).toBeUndefined();
   });
 
   it('not admin: nothing to see, no call to the admin API', async () => {

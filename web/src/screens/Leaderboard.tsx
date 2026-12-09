@@ -7,6 +7,7 @@ import { useBonus, useLeaderboard, useWeeks } from '../lib/data';
 import { seasonRecord } from '../lib/labels';
 import { config, league, t } from '../lib/i18n';
 import { Loading, OtherSeasons } from './shared';
+import { LeagueSwitch } from './LeaguePicker';
 
 export function Leaderboard({ me, league: showLeague, theme }: { me: Me; league: boolean; theme: 'dark' | 'light' }) {
   return showLeague ? <LeagueStandings theme={theme} tabs={<LeagueTabs onLeague />} /> : <BandLeaderboard me={me} tabs={<LeagueTabs onLeague={false} />} />;
@@ -59,9 +60,12 @@ function BandLeaderboard({ me, tabs }: { me: Me; tabs: ReactNode }) {
     <div className="screen-inner">
       <header className="head" style={{ gap: 12, paddingBottom: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span className="eyebrow">
-            {t.leaderboard.eyebrow(weeks?.season ?? '', weeks?.startWeek ?? 1, t.common.scoring(config.points.regular, config.points.playoffs))}
-          </span>
+          <div className="head-top">
+            <span className="eyebrow">
+              {t.leaderboard.eyebrow(weeks?.season ?? '', weeks?.startWeek ?? 1, t.common.scoring(config.points.regular, config.points.playoffs))}
+            </span>
+            <LeagueSwitch />
+          </div>
           <h1 className="h1">{t.leaderboard.title}</h1>
         </div>
         {tabs}

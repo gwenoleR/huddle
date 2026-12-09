@@ -7,6 +7,10 @@ export const admin = {
   title: 'Admin',
   adminsOnly: 'Group admins only.',
   seasonSection: 'Season',
+  leaguesSection: 'Leagues played',
+  leaguesHelp: 'Everyone switches between them from their profile. Removing a league keeps its picks: just tick it again.',
+  leaguesSave: 'Save',
+  leaguesSaved: 'Leagues saved',
   /** Leagues played every night: the week's headline games. */
   selectionTitle: "This week's games",
   selectionHelp:

@@ -61,6 +61,12 @@ export function enabledLeagues(): LeagueId[] {
   return [LEAGUE_ID];
 }
 
+/** A list of leagues sent by the app: known ones, at least one, without duplicates (undefined if invalid). */
+export function parseLeagues(raw: unknown): LeagueId[] | undefined {
+  const ids = Array.isArray(raw) ? [...new Set(raw)] : [];
+  return ids.length && ids.every((x) => isLeagueId(x)) ? (ids as LeagueId[]) : undefined;
+}
+
 export function setEnabledLeagues(ids: LeagueId[]) {
   setMeta('leagues', JSON.stringify(ids));
 }

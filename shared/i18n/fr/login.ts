@@ -8,6 +8,8 @@ export const login = {
   setupHelp: 'Tu en seras l’admin : tu ajouteras ensuite ta bande depuis ton profil.',
   setupName: 'Ton prénom',
   next: 'Continuer',
+  setupLeaguesTitle: 'Quelles ligues joue la bande ?',
+  setupLeaguesHelp: 'Une ou plusieurs : chacun passera de l’une à l’autre depuis son profil. Tu pourras changer ça dans l’admin.',
 
   retypeToConfirm: 'Retape-le pour confirmer',
   pinMismatch: 'Les deux codes ne correspondent pas. On recommence.',

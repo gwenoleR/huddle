@@ -17,7 +17,7 @@ const { t } = await import('../../server/config');
 const { enabledLeagues, requestLeague, setEnabledLeagues, startWeek } = await import('../../server/db');
 const { inLeague, league, leagueId, leagueKey, withLeague } = await import('../../server/league');
 const { cached, clearEspnCache } = await import('../../server/espnCache');
-const { LOGO_DIR, moveLegacyLogos } = await import('../../server/sync');
+const { LOGO_DIR, downloadLeagueLogos, moveLegacyLogos } = await import('../../server/sync');
 const { NOW, addGame, db, pick, pid, resetDb } = await import('./helpers');
 
 let app: import('fastify').FastifyInstance;
@@ -131,6 +131,25 @@ describe('one league per call', () => {
     const nba = await withLeague('nba', () => cached('standings:2026', async () => 'nba standings', { ttl: 60_000 }));
     expect(nba).toBe('nba standings');
     expect((db.prepare('SELECT key FROM espn_cache ORDER BY key').all() as { key: string }[]).map((r) => r.key)).toEqual(['nba:standings:2026', 'nfl:standings:2026']);
+  });
+
+  it('league logos: light and dark, downloaded once; ESPN unreachable is not an error', async () => {
+    const dir = path.join(LOGO_DIR, 'leagues');
+    rmSync(dir, { recursive: true, force: true });
+    const fetchFn = vi.fn(async (url: string | URL | Request) =>
+      String(url).endsWith('/500/nhl.png') ? Promise.reject(new Error('offline')) : new Response('png')
+    ) as unknown as typeof fetch;
+    await downloadLeagueLogos(['nfl', 'nhl'], fetchFn);
+    expect(vi.mocked(fetchFn).mock.calls.map(([u]) => String(u))).toEqual([
+      'https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png',
+      'https://a.espncdn.com/i/teamlogos/leagues/500-dark/nfl.png',
+      'https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png',
+      'https://a.espncdn.com/i/teamlogos/leagues/500-dark/nhl.png'
+    ]);
+    expect(['nfl.png', 'nfl-dark.png', 'nhl.png', 'nhl-dark.png'].map((f) => existsSync(path.join(dir, f)))).toEqual([true, true, false, true]);
+    vi.mocked(fetchFn).mockClear();
+    await downloadLeagueLogos(['nfl'], fetchFn);
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 
   it('logos downloaded before leagues had their folder move to the instance league', () => {
