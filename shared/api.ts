@@ -30,6 +30,8 @@ export interface GameDto {
   detail: string | null;
   locked: boolean;
   points: number;
+  /** Playoff game. */
+  playoff: boolean;
   away: TeamDto;
   home: TeamDto;
   score: { away: number; home: number } | null;
@@ -54,7 +56,8 @@ export interface WeeksDto {
   season: number;
   startWeek: number;
   current: number;
-  weeks: { week: number; label: string; longLabel: string; points: number }[];
+  /** points: those of a correct pick in the week's playoff games if it has any, otherwise regular ones. */
+  weeks: { week: number; label: string; longLabel: string; points: number; playoff: boolean }[];
 }
 
 export interface StandingRow {
@@ -225,6 +228,8 @@ export interface WeekDto {
   week: number;
   label: string;
   points: number;
+  /** The week has playoff games. */
+  playoff: boolean;
   games: GameDto[];
 }
 

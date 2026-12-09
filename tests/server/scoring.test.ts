@@ -15,17 +15,21 @@ const award = (id: string) => awards().find((a) => a.id === id)!;
 
 describe('scoring', () => {
   it('1 point in the regular season, 2 in the playoffs', () => {
-    expect(pointsFor(9)).toBe(1);
-    expect(pointsFor(18)).toBe(1);
-    expect(pointsFor(19)).toBe(2);
-    expect(pointsFor(22)).toBe(2);
+    expect(pointsFor(false)).toBe(1);
+    expect(pointsFor(true)).toBe(2);
+  });
+
+  it("the playoff flag is the game's, not its week's (leagues counted by dates)", () => {
+    picks(addGame({ week: 25, playoff: false, score: [1, 0] }), { Max: 'away' }); // last regular-season night
+    picks(addGame({ week: 25, playoff: true, score: [1, 0] }), { Max: 'away' }); // first playoff game, same week
+    expect(row('Max').points - 64).toBe(3);
   });
 
   it('standings follow the scoring, week by week', () => {
     for (let week = 9; week <= 22; week++) {
       resetDb();
       picks(addGame({ week, score: [1, 0] }), { Max: 'away' });
-      expect(row('Max').points - 64).toBe(pointsFor(week));
+      expect(row('Max').points - 64).toBe(pointsFor(week >= 19));
     }
   });
 });

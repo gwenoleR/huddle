@@ -2,7 +2,7 @@ import { type GameDto, type LiveDto } from '../lib/api';
 import { TeamLink } from './shared';
 import { useLive } from '../lib/data';
 import { league, t } from '../lib/i18n';
-import { isPlayoffWeek, periodEnds } from '../../../shared/leagues';
+import { periodEnds } from '../../../shared/leagues';
 
 /** During and after the game: current situation, win probability chart and scoring plays. */
 export function MatchLive({ game }: { game: GameDto }) {
@@ -62,7 +62,7 @@ export function MatchLive({ game }: { game: GameDto }) {
               </span>
             </div>
           )}
-          <WinChart data={d} awayAbbr={game.away.abbr} homeAbbr={game.home.abbr} playoffs={isPlayoffWeek(league, game.week)} />
+          <WinChart data={d} awayAbbr={game.away.abbr} homeAbbr={game.home.abbr} playoffs={game.playoff} />
         </section>
       )}
 

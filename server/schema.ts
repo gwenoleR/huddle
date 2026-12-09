@@ -8,6 +8,7 @@
  * The first three use "IF NOT EXISTS": they describe tables that already existed before this file,
  * and must pass without breaking anything on a database already in service.
  */
+import { league } from './league';
 import type { DatabaseSync } from 'node:sqlite';
 import { INITIAL_START_WEEK, currentSeason } from './config';
 
@@ -150,6 +151,16 @@ export const MIGRATIONS: Migration[] = [
     // Current period (quarter, overtime…) of a live game, so that « late in the game » no longer
     // depends on the status text, which is translated. Filled in by the next sync.
     sql: `ALTER TABLE games ADD COLUMN period INTEGER;`
+  },
+  {
+    version: 6,
+    name: 'playoff games',
+    // Whether a game belongs to the playoffs, kept with the game: in leagues counted by dates
+    // (NBA, NHL), a week can hold both regular-season and playoff games. Points follow it.
+    sql: `ALTER TABLE games ADD COLUMN playoff INTEGER NOT NULL DEFAULT 0;`,
+    after(db) {
+      db.prepare('UPDATE games SET playoff = 1 WHERE week >= ?').run(league.firstPlayoffWeek);
+    }
   }
 ];
 

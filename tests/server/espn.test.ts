@@ -54,6 +54,17 @@ describe('schedule and scores', () => {
     expect(calls[0]).toContain('/scoreboard?seasontype=3&week=3&dates=2026');
   });
 
+  it("playoff games: from ESPN's season type, otherwise (NFL) from the week", async () => {
+    const d = clone(fixture('scoreboard-final'));
+    serve(d);
+    expect((await fetchWeek(2026, 19)).every((g) => g.playoff)).toBe(true);
+    d.events[0].season = { year: 2027, type: 2 };
+    d.events[1].season = { year: 2027, type: 3 };
+    serve(d);
+    const [a, b] = await fetchWeek(2026, 8);
+    expect([a.playoff, b.playoff]).toEqual([false, true]);
+  });
+
   it('final games: score, winner and overtime', async () => {
     serve(fixture('scoreboard-final'));
     const games = await fetchWeek(2026, 8);
@@ -69,7 +80,8 @@ describe('schedule and scores', () => {
       awayScore: 19,
       homeScore: 27,
       winner: 'home',
-      period: 4
+      period: 4,
+      playoff: false
     });
     // The period is kept: overtime is period 5.
     expect(games.find((g) => g.id === '401873024')).toMatchObject({ detail: 'Terminé · prol.', winner: 'away', awayScore: 33, homeScore: 30, period: 5 });

@@ -4,7 +4,7 @@
  */
 import type { EspnStatsDto, LiveDto, LeagueTeamRow, PreviewDto, PreviewSideDto } from '../shared/api';
 import { t } from './config';
-import { elapsedAt, gameLength, type LeagueId } from '../shared/leagues';
+import { elapsedAt, gameLength, isPlayoffWeek, type LeagueId } from '../shared/leagues';
 import { espnLeague, league } from './league';
 
 export type PreviewSide = PreviewSideDto;
@@ -107,6 +107,8 @@ export interface EspnGame {
   winner: 'away' | 'home' | 'tie' | null;
   /** Current period of a game in progress or finished (1 to 4, then overtime), null before. */
   period: number | null;
+  /** Playoff game (ESPN season type 3; for the NFL, also known from the week). */
+  playoff: boolean;
 }
 
 export function logoUrl(abbr: string, dark = false) {
@@ -176,7 +178,8 @@ function parseEvent(e: any, week: number): EspnGame | null {
     awayScore,
     homeScore,
     winner,
-    period: status === 'live' || status === 'final' ? Number(e.status?.period) || null : null
+    period: status === 'live' || status === 'final' ? Number(e.status?.period) || null : null,
+    playoff: e.season?.type != null ? Number(e.season.type) === 3 : isPlayoffWeek(league, week)
   };
 }
 

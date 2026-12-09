@@ -1,7 +1,6 @@
 import type { AwardDto, LeaderboardDto, LiveRow, ProfileDto, RecapDto, StandingRow } from '../shared/api';
 import { POINTS_PLAYOFFS, POINTS_REGULAR, currentSeason, t, weekLabel } from './config';
 import { db, startWeek } from './db';
-import { league } from './league';
 import { bonusPicks, bonusPointsByPlayer, bonusResult, bonusSettings, tiebreakDistances } from './bonus';
 
 export type { LiveRow, StandingRow };
@@ -11,12 +10,12 @@ export type LiveProjection = NonNullable<LeaderboardDto['live']>;
 export type Recap = RecapDto;
 
 /** Scoring: POINTS_REGULAR per correct pick in the regular season (1), POINTS_PLAYOFFS in the playoffs (2). */
-export const FIRST_PLAYOFF_WEEK = league.firstPlayoffWeek;
 export const REGULAR_POINTS = POINTS_REGULAR;
 export const PLAYOFF_POINTS = POINTS_PLAYOFFS;
-export const pointsFor = (week: number) => (week >= FIRST_PLAYOFF_WEEK ? PLAYOFF_POINTS : REGULAR_POINTS);
+/** Points of a correct pick on a game (playoff game or not). */
+export const pointsFor = (playoff: boolean | number) => (playoff ? PLAYOFF_POINTS : REGULAR_POINTS);
 /** The same rule, for SQL queries (g = the games table). */
-const POINTS_SQL = `(CASE WHEN g.week >= ${FIRST_PLAYOFF_WEEK} THEN ${PLAYOFF_POINTS} ELSE ${REGULAR_POINTS} END)`;
+const POINTS_SQL = `(CASE WHEN g.playoff THEN ${PLAYOFF_POINTS} ELSE ${REGULAR_POINTS} END)`;
 
 /**
  * A season's standings: points from correct picks (since the first counted week), plus any starting
@@ -223,10 +222,10 @@ function competitionRanks(points: number[]): number[] {
 export function liveProjection(): LiveProjection | null {
   const live = db
     .prepare(
-      `SELECT id, week, away_score AS a, home_score AS h FROM games
+      `SELECT id, week, playoff, away_score AS a, home_score AS h FROM games
        WHERE season = ? AND week >= ? AND status = 'live'`
     )
-    .all(currentSeason(), startWeek()) as { id: string; week: number; a: number | null; h: number | null }[];
+    .all(currentSeason(), startWeek()) as { id: string; week: number; playoff: number; a: number | null; h: number | null }[];
   if (!live.length) return null;
 
   const base = standings();
@@ -238,7 +237,7 @@ export function liveProjection(): LiveProjection | null {
       const e = extra.get(p.player_id);
       if (!e || !leading) continue;
       if (p.side === leading) {
-        e.pts += pointsFor(g.week);
+        e.pts += pointsFor(g.playoff);
         e.winning++;
       } else e.losing++;
     }

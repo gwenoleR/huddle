@@ -25,6 +25,7 @@ export interface GameRow {
   away_score: number | null;
   home_score: number | null;
   winner: GameDto['winner'];
+  playoff: number;
 }
 
 /** Black or white text, whichever reads best on the team's color. */
@@ -81,7 +82,8 @@ export function gamesDto(rows: GameRow[], me: Me): GameDto[] {
       status: g.status,
       detail: g.detail,
       locked: isLocked(g),
-      points: pointsFor(g.week),
+      points: pointsFor(g.playoff),
+      playoff: !!g.playoff,
       away: teamDto(teams.get(g.away_id)!),
       home: teamDto(teams.get(g.home_id)!),
       score: g.away_score != null && g.home_score != null ? { away: g.away_score, home: g.home_score } : null,

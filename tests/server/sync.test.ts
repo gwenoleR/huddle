@@ -39,6 +39,7 @@ const espnGame = (o: Partial<EspnGame> = {}): EspnGame => ({
   homeScore: null,
   winner: null,
   period: null,
+  playoff: false,
   ...o
 });
 const row = (id: string) => db.prepare('SELECT * FROM games WHERE id = ?').get(id) as Record<string, unknown> | undefined;

@@ -18,6 +18,7 @@ const game: GameDto = {
   detail: null,
   locked: false,
   points: 1,
+  playoff: false,
   away: team('BUF'),
   home: team('KC'),
   score: null,
@@ -25,7 +26,7 @@ const game: GameDto = {
   myPick: null,
   pickers: { away: ['Audrey'], home: [] }
 };
-const weekData: WeekDto = { week: 10, label: 'Semaine 10', points: 1, games: [game] };
+const weekData: WeekDto = { week: 10, label: 'Semaine 10', points: 1, playoff: false, games: [game] };
 const detail: GameDetailDto = { ...game, weekLabel: 'Semaine 10', waiting: ['Bea', 'Gwen'], counted: true };
 const me = { id: 3, name: 'Bea', isAdmin: false };
 

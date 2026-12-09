@@ -46,10 +46,10 @@ export async function syncTeams() {
 
 const upsertGame = () =>
   db.prepare(`
-    INSERT INTO games (id, season, week, kickoff, status, detail, period, away_id, home_id, away_score, home_score, winner, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO games (id, season, week, kickoff, status, detail, period, playoff, away_id, home_id, away_score, home_score, winner, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET week = excluded.week, kickoff = excluded.kickoff, status = excluded.status,
-      detail = excluded.detail, period = excluded.period, away_id = excluded.away_id, home_id = excluded.home_id, away_score = excluded.away_score,
+      detail = excluded.detail, period = excluded.period, playoff = excluded.playoff, away_id = excluded.away_id, home_id = excluded.home_id, away_score = excluded.away_score,
       home_score = excluded.home_score, winner = excluded.winner, updated_at = excluded.updated_at`);
 
 export async function syncWeek(week: number) {
@@ -60,7 +60,7 @@ export async function syncWeek(week: number) {
   const now = Date.now();
   transaction(() => {
     for (const g of valid)
-      stmt.run(g.id, currentSeason(), g.week, g.kickoff, g.status, g.detail, g.period, g.awayId, g.homeId, g.awayScore, g.homeScore, g.winner, now);
+      stmt.run(g.id, currentSeason(), g.week, g.kickoff, g.status, g.detail, g.period, g.playoff ? 1 : 0, g.awayId, g.homeId, g.awayScore, g.homeScore, g.winner, now);
   });
   return valid.length;
 }

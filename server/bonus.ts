@@ -54,7 +54,7 @@ export function bonusResult(season = currentSeason()): BonusResult {
 
 /** Kickoff of the first playoff game (= picks close). */
 export function bonusLockAt(season = currentSeason()): number | null {
-  const r = db.prepare('SELECT MIN(kickoff) AS k FROM games WHERE season = ? AND week = ?').get(season, league.firstPlayoffWeek) as { k: number | null };
+  const r = db.prepare('SELECT MIN(kickoff) AS k FROM games WHERE season = ? AND playoff = 1').get(season) as { k: number | null };
   return r.k;
 }
 

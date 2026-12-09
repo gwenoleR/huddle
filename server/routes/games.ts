@@ -1,6 +1,4 @@
 /** Weeks, games, picks, preview and live. */
-import { isPlayoffWeek } from '../../shared/leagues';
-import { league } from '../league';
 import type { FastifyInstance } from 'fastify';
 import type { GameDetailDto, LiveDto, OkDto, PreviewDto, Replies, WeekDto, WeeksDto } from '../../shared/api';
 import { currentSeason, t, weekLabel } from '../config';
@@ -19,24 +17,25 @@ export async function gamesRoutes(app: FastifyInstance) {
   app.get<{ Reply: Replies<WeeksDto> }>('/api/weeks', { preHandler: requireAuth }, async () => {
     const rows = db
       .prepare(
-        `SELECT week, COUNT(*) AS games, SUM(status = 'final') AS finals, MIN(kickoff) AS first
+        `SELECT week, COUNT(*) AS games, SUM(status = 'final') AS finals, MIN(kickoff) AS first, MAX(playoff) AS playoff
          FROM games WHERE season = ? GROUP BY week ORDER BY week`
       )
-      .all(currentSeason()) as { week: number; games: number; finals: number; first: number }[];
+      .all(currentSeason()) as { week: number; games: number; finals: number; first: number; playoff: number }[];
     // Current week: the first one that still has a game not final.
     const current = rows.find((r) => r.finals < r.games)?.week ?? rows.at(-1)?.week ?? startWeek();
     return {
       season: currentSeason(),
       startWeek: startWeek(),
       current,
-      weeks: rows.map((r) => ({ week: r.week, label: weekLabel(r.week), longLabel: weekLabel(r.week, true), points: pointsFor(r.week) }))
+      weeks: rows.map((r) => ({ week: r.week, label: weekLabel(r.week), longLabel: weekLabel(r.week, true), points: pointsFor(r.playoff), playoff: !!r.playoff }))
     };
   });
 
   app.get<{ Params: { week: string }; Reply: Replies<WeekDto> }>('/api/weeks/:week', { preHandler: requireAuth }, async (req) => {
     const week = Number(req.params.week);
     const rows = db.prepare('SELECT * FROM games WHERE season = ? AND week = ? ORDER BY kickoff, id').all(currentSeason(), week) as unknown as GameRow[];
-    return { week, label: weekLabel(week, true), points: pointsFor(week), games: gamesDto(rows, req.me) };
+    const playoff = rows.some((g) => g.playoff);
+    return { week, label: weekLabel(week, true), points: pointsFor(playoff), playoff, games: gamesDto(rows, req.me) };
   });
 
   app.get<{ Params: { id: string }; Reply: Replies<GameDetailDto> }>('/api/games/:id', { preHandler: requireAuth }, async (req, reply) => {
@@ -90,15 +89,15 @@ export async function gamesRoutes(app: FastifyInstance) {
   // 25 s during the game (everyone is watching at the same time); 1 h once final, while
   // ESPN corrects its stats; then never requested again after the next day.
   app.get<{ Params: { id: string }; Reply: Replies<LiveDto> }>('/api/games/:id/live', { preHandler: requireAuth }, async (req, reply) => {
-    const row = db.prepare('SELECT id, week, status, kickoff FROM games WHERE id = ?').get(req.params.id) as
-      | { id: string; week: number; status: string; kickoff: number }
+    const row = db.prepare('SELECT id, week, status, kickoff, playoff FROM games WHERE id = ?').get(req.params.id) as
+      | { id: string; week: number; status: string; kickoff: number; playoff: number }
       | undefined;
     if (!row) return reply.code(404).send({ error: t.api.gameNotFound });
     if (row.status !== 'live' && row.status !== 'final') return reply.code(409).send({ error: t.api.gameNotStarted });
     const final = row.status === 'final';
     const settled = final && row.kickoff < Date.now() - 24 * HOUR;
     try {
-      return await cached(`live:${row.id}:${row.status}`, () => fetchLive(row.id, isPlayoffWeek(league, row.week)), {
+      return await cached(`live:${row.id}:${row.status}`, () => fetchLive(row.id, !!row.playoff), {
         ttl: settled ? FOREVER : final ? HOUR : 25_000,
         swr: final ? 24 * HOUR : MIN
       });
