@@ -11,6 +11,11 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
   counted in Monday–Sunday weeks and every game of the week can be picked, shown as one-line match
   cards (about ten per screen). Match screen with win probability, basketball stats and leaders;
   standings by conference and division. One reminder at 18:00 for the night's games.
+- NHL: set `LEAGUE=nhl` for an NHL instance, played like the NBA (every game of the week, one-line
+  match cards, 18:00 reminder). Match screen with the goals (scorer and assists, power play…; the
+  shootout attempts left out), hockey stats and leaders; « Terminé · t.a.b. » after a shootout;
+  standings with points (« 23-4-3 · 49 pts »). End-of-season bonus: East and West champions and
+  the Stanley Cup winner, with the number of games in the Final as the tiebreaker.
 - NBA end-of-season bonus: East champion, West champion and NBA champion, picked among the top 10
   of each conference (play-in included) before the first play-in game; the number of games in the
   Finals breaks ties. Revealed at the play-in or at Game 1 of the Finals.

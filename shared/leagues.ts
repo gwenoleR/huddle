@@ -8,7 +8,7 @@
  * play every night (calendar « days »: NBA, NHL) get Monday–Sunday weeks numbered from the first
  * regular-season game, and only a selection of headline games in each (server/selection.ts).
  */
-export type LeagueId = 'nfl' | 'nba';
+export type LeagueId = 'nfl' | 'nba' | 'nhl';
 
 export interface League {
   id: LeagueId;
@@ -81,6 +81,26 @@ export const LEAGUES: Record<LeagueId, League> = {
     // 6 teams per conference go straight to the playoffs; 7 to 10 play the play-in. Division winners get no seed.
     playoffs: { teamsPerConference: 6, divisionWinners: 0, playIn: 4 },
     conferences: ['East', 'West'],
+    titleTotal: { min: 4, max: 7 },
+    bonus: true
+  },
+  nhl: {
+    id: 'nhl',
+    name: 'NHL',
+    calendar: 'days',
+    lastRegularWeek: 99,
+    firstPlayoffWeek: 99,
+    semiFinalWeek: 99,
+    finalWeek: 99,
+    // Three 20-min periods; regular season: 5-min overtime then a shootout (« period » 5); playoffs: 20-min overtimes.
+    clock: { periods: 3, periodLength: 1200, overtime: { regular: 300, playoffs: 1200 } },
+    maxGameLength: 5 * HOUR,
+    // From October to the Stanley Cup Final in June; the next season takes over on August 1st.
+    seasonSwitchMonth: 7,
+    // 8 teams per conference (top 3 of each division and 2 wild cards); no play-in.
+    playoffs: { teamsPerConference: 8, divisionWinners: 0, playIn: 0 },
+    conferences: ['East', 'West'],
+    // Tiebreaker: number of games in the Stanley Cup Final.
     titleTotal: { min: 4, max: 7 },
     bonus: true
   }

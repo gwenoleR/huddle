@@ -10,6 +10,8 @@ import { nfl } from './nfl';
 const quarter = (p: number) => (p <= 4 ? `Q${p}` : p === 5 ? 'OT' : `${p - 4}OT`);
 
 export const nba = {
+  /** Match screen: title of the list of scores (touchdowns, goals…). */
+  scoringTitle: 'Scoring summary',
   /** End-of-season bonus: conference champions and NBA champion; tiebreaker = number of games in the Finals. */
   bonus: {
     /** "East champion"; `conf` is the conference's name. */
@@ -53,7 +55,7 @@ export const nba = {
   period: quarter,
 
   detail: {
-    final: (overtime: boolean): string => (overtime ? 'Final/OT' : 'Final'),
+    final: (overtime: boolean, _shootout = false): string => (overtime ? 'Final/OT' : 'Final'),
     postponed: 'Postponed',
     halftime: 'Halftime',
     endOfPeriod: (period: number) => `End of ${quarter(period)}`,
@@ -92,6 +94,8 @@ export const nba = {
 
   /** Conferences and divisions. */
   directions: { East: 'East', West: 'West' } as Record<string, string>,
+  /** Season record in the standings, as ESPN gives it. */
+  record: (overall: string) => overall,
   /** Current streak: "W3". */
   streak: (kind: 'W' | 'L' | 'T', n: string) => `${kind}${n}`
 } satisfies LeagueMessages;

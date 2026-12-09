@@ -126,7 +126,7 @@ export function MatchLive({ game }: { game: GameDto }) {
 
       {d.scoring.length > 0 && (
         <section className="card card-pad live-scoring">
-          <span className="section-title" style={{ margin: 0 }}>{t.match.scoringTitle}</span>
+          <span className="section-title" style={{ margin: 0 }}>{t.league.scoringTitle}</span>
           <ol>
             {[...d.scoring].reverse().map((s, i) => (
               <li key={i}>

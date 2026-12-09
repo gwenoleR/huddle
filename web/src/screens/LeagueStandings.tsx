@@ -16,6 +16,17 @@ function zone(i: number): 'playoffs' | 'playIn' | 'out' {
   return i < spots ? 'playoffs' : i < spots + playIn ? 'playIn' : 'out';
 }
 
+/** The record, and the points on their own line below it when the league counts them (NHL: « 21-9-3 · 45 pts »). */
+function Record({ value }: { value: string }) {
+  const [record, points] = value.split(' · ');
+  return (
+    <span className="lg-rec">
+      {record}
+      {points && <small className="lg-pts">{points}</small>}
+    </span>
+  );
+}
+
 /** League standings: the playoff race by conference, or the divisions. */
 export function LeagueStandings({ theme, tabs }: { theme: 'dark' | 'light'; tabs: ReactNode }) {
   const q = useLeagueStandings();
@@ -90,7 +101,7 @@ export function LeagueStandings({ theme, tabs }: { theme: 'dark' | 'light'; tabs
                             {row.clinch === 'in' ? ` · ${t.team.clinched}` : row.clinch === 'out' ? ` · ${t.team.eliminated}` : ''}
                           </span>
                         </span>
-                        <span className="lg-rec">{row.record}</span>
+                        <Record value={row.record} />
                       </button>
                     </li>
                   ))}
@@ -130,7 +141,7 @@ export function LeagueStandings({ theme, tabs }: { theme: 'dark' | 'light'; tabs
                             </span>
                           </span>
                           <span className="lg-cols">
-                            <span className="lg-rec">{row.record}</span>
+                            <Record value={row.record} />
                             <span>{row.streak ?? '–'}</span>
                             <span className={row.diff?.startsWith('+') ? 'lg-plus' : row.diff?.startsWith('-') ? 'lg-minus' : undefined}>
                               {row.diff ?? '–'}

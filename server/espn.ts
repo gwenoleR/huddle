@@ -168,7 +168,8 @@ export async function fetchWeek(season: number, appWeek: number): Promise<EspnGa
 function gameDetail(status: any, state: GameStatus): string | null {
   const type = status?.type ?? {};
   const period = Number(status?.period ?? 0);
-  if (state === 'final') return t.league.detail.final(period > league.clock.periods || /OT/.test(type.detail ?? ''));
+  // « Final/OT », « Final/SO » (NHL shootout).
+  if (state === 'final') return t.league.detail.final(period > league.clock.periods || /OT|SO/.test(type.detail ?? ''), /SO/.test(type.detail ?? ''));
   if (state === 'postponed') return t.league.detail.postponed;
   if (state !== 'live') return null;
   if (type.name === 'STATUS_HALFTIME') return t.league.detail.halftime;
@@ -233,7 +234,8 @@ const SEVERITY = { out: 0, doubtful: 1, questionable: 2 };
 /** Positions that swing a game the most come first, per league. */
 const POSITION_ORDER: Record<LeagueId, string[]> = {
   nfl: ['QB', 'RB', 'WR', 'TE', 'OT', 'G', 'C', 'DE', 'DT', 'LB', 'CB', 'S', 'K', 'P'],
-  nba: ['PG', 'SG', 'G', 'SF', 'PF', 'F', 'C']
+  nba: ['PG', 'SG', 'G', 'SF', 'PF', 'F', 'C'],
+  nhl: ['G', 'C', 'LW', 'RW', 'F', 'D']
 };
 const posRank = (p: string | null) => {
   const i = POSITION_ORDER[league.id].indexOf(p ?? '');
@@ -341,13 +343,24 @@ const STAT_ROWS: Record<LeagueId, StatRow[]> = {
     { key: 'pointsInPaint' },
     { key: 'fastBreakPoints' },
     { key: 'largestLead' }
+  ],
+  nhl: [
+    { key: 'shotsTotal' },
+    { key: 'powerPlayGoals' },
+    { key: 'faceoffPercent', show: (v) => t.match.percent(Math.round(Number(v))) },
+    { key: 'hits' },
+    { key: 'blockedShots' },
+    { key: 'takeaways' },
+    { key: 'giveaways', lowerIsBetter: true },
+    { key: 'penaltyMinutes', lowerIsBetter: true }
   ]
 };
 
 /** Game leaders per league (ESPN categories), in display order; labels in t.league.leaderCategories. */
 const LEADER_CATEGORIES: Record<LeagueId, string[]> = {
   nfl: ['passingYards', 'rushingYards', 'receivingYards'],
-  nba: ['points', 'rebounds', 'assists']
+  nba: ['points', 'rebounds', 'assists'],
+  nhl: ['goals', 'assists', 'points']
 };
 function ratio(v: string) {
   const [a, b] = v.split('-').map(Number);
@@ -391,9 +404,17 @@ export async function fetchLive(gameId: string, playoffs: boolean): Promise<Live
     if (Math.abs(b - a) > 25 && Math.abs(b - c) > 25 && Math.abs(a - c) < 25) winProb.splice(i, 1);
   }
 
-  const scoring = (d.scoringPlays ?? []).map((s: any) => {
+  // Football lists scoring plays apart; hockey marks its goals among the plays (shootout attempts
+  // left out: they aren't goals of the game). Basketball has neither: every basket would count.
+  const scoringSource: any[] = d.scoringPlays?.length
+    ? d.scoringPlays
+    : league.id === 'nhl'
+      ? plays.filter((p) => p.scoringPlay && p.period?.displayValue !== 'SO')
+      : [];
+  const scoring = scoringSource.map((s: any) => {
     const abbr = String(s.scoringType?.abbreviation ?? s.type?.abbreviation ?? '');
-    const kind = t.league.scoreKinds[abbr] ?? s.scoringType?.displayName ?? abbr;
+    const strength = String(s.strength?.abbreviation ?? '');
+    const kind = t.league.scoreKinds[strength] ?? t.league.scoreKinds[abbr] ?? s.scoringType?.displayName ?? abbr;
     return {
       side: sideOf(s.team?.id),
       period: Number(s.period?.number ?? 0),
@@ -479,7 +500,8 @@ export async function fetchStandings(season: number): Promise<LeagueStandings> {
       const [c, dir] = String(div.name ?? '').split(' ');
       return {
         // « AFC East » → « AFC Est »; a one-word division (NBA « Atlantic ») is translated as a whole.
-        name: dir ? `${c} ${t.league.directions[dir] ?? dir}` : (t.league.directions[c] ?? c),
+        // NHL « Atlantic Division » is translated as a whole.
+        name: t.league.directions[String(div.name ?? '')] ?? (dir ? `${c} ${t.league.directions[dir] ?? dir}` : (t.league.directions[c] ?? c)),
         // ESPN doesn't list a division's teams in standings order: sort them by conference
         // seed (ESPN applies the tiebreakers, division ones first), then by win percentage.
         teams: (div.standings?.entries ?? [])
@@ -490,11 +512,13 @@ export async function fetchStandings(season: number): Promise<LeagueStandings> {
             const clincher = String(stat('clincher') ?? '').trim().toLowerCase();
             return {
               teamId: String(e.team?.id),
-              record: stat('overall') ?? `${stat('wins') ?? 0}-${stat('losses') ?? 0}`,
+              // NHL « 21-9-3, 45 PTS » → « 21-9-3 · 45 pts » (the league's texts).
+              record: t.league.record(stat('overall') ?? `${stat('wins') ?? 0}-${stat('losses') ?? 0}`),
               streak: streakText(stat('streak')),
               seed: seedOf(e),
-              diff: stat('differential') ?? stat('pointDifferential'),
-              divRecord: stat('vs. Div.') ?? stat('divisionRecord'),
+              // pointDifferential: the season total (NBA/NHL « differential » is per game); NFL: differential.
+              diff: stat('pointDifferential') ?? stat('differential'),
+              divRecord: (stat('vs. Div.') ?? stat('divisionRecord'))?.replace(/,.*$/, '') ?? null,
               divRank: i + 1,
               clinch: clincher === 'e' ? 'out' : clincher ? 'in' : null
             } satisfies StandingTeam;

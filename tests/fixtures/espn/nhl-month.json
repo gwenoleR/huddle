@@ -1,0 +1,411 @@
+{
+ "events": [
+  {
+   "id": "401892836",
+   "date": "2026-12-02T01:00Z",
+   "name": "Buffalo Sabres at Edmonton Oilers",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0:00",
+    "period": 5,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final/SO",
+     "shortDetail": "Final/SO",
+     "altDetail": "SO"
+    }
+   },
+   "competitions": [
+    {
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "competitors": [
+      {
+       "id": "6",
+       "homeAway": "home",
+       "score": "3",
+       "winner": true,
+       "records": [
+        {
+         "name": "YTD",
+         "abbreviation": "Game",
+         "type": "ytd",
+         "summary": "19-7-4"
+        },
+        {
+         "name": "Home",
+         "abbreviation": "HOME",
+         "type": "home",
+         "summary": "8-5-2"
+        },
+        {
+         "name": "Road",
+         "abbreviation": "AWAY",
+         "type": "road",
+         "summary": "11-2-2"
+        }
+       ],
+       "team": {
+        "id": "6",
+        "abbreviation": "EDM",
+        "displayName": "Edmonton Oilers"
+       }
+      },
+      {
+       "id": "2",
+       "homeAway": "away",
+       "score": "2",
+       "winner": false,
+       "records": [
+        {
+         "name": "YTD",
+         "abbreviation": "Game",
+         "type": "ytd",
+         "summary": "11-11-5"
+        },
+        {
+         "name": "Home",
+         "abbreviation": "HOME",
+         "type": "home",
+         "summary": "5-7-0"
+        },
+        {
+         "name": "Road",
+         "abbreviation": "AWAY",
+         "type": "road",
+         "summary": "6-4-5"
+        }
+       ],
+       "team": {
+        "id": "2",
+        "abbreviation": "BUF",
+        "displayName": "Buffalo Sabres"
+       }
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN+",
+        "logo": "https://a.espncdn.com/guid/322a7e47-3cdb-3b5c-ab1b-678e1f2c27e5/logos/default.png",
+        "darkLogo": "https://a.espncdn.com/guid/322a7e47-3cdb-3b5c-ab1b-678e1f2c27e5/logos/default-dark.png"
+       },
+       "lang": "en",
+       "region": "us"
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "MSGB"
+       },
+       "lang": "en",
+       "region": "us"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892838",
+   "date": "2026-12-02T03:00Z",
+   "name": "Minnesota Wild at Anaheim Ducks",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0:00",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final/OT",
+     "shortDetail": "Final/OT",
+     "altDetail": "OT"
+    }
+   },
+   "competitions": [
+    {
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "competitors": [
+      {
+       "id": "25",
+       "homeAway": "home",
+       "score": "4",
+       "winner": false,
+       "records": [
+        {
+         "name": "YTD",
+         "abbreviation": "Game",
+         "type": "ytd",
+         "summary": "12-15-2"
+        },
+        {
+         "name": "Home",
+         "abbreviation": "HOME",
+         "type": "home",
+         "summary": "5-7-2"
+        },
+        {
+         "name": "Road",
+         "abbreviation": "AWAY",
+         "type": "road",
+         "summary": "7-8-0"
+        }
+       ],
+       "team": {
+        "id": "25",
+        "abbreviation": "ANA",
+        "displayName": "Anaheim Ducks"
+       }
+      },
+      {
+       "id": "30",
+       "homeAway": "away",
+       "score": "5",
+       "winner": true,
+       "records": [
+        {
+         "name": "YTD",
+         "abbreviation": "Game",
+         "type": "ytd",
+         "summary": "19-5-6"
+        },
+        {
+         "name": "Home",
+         "abbreviation": "HOME",
+         "type": "home",
+         "summary": "6-1-3"
+        },
+        {
+         "name": "Road",
+         "abbreviation": "AWAY",
+         "type": "road",
+         "summary": "13-4-3"
+        }
+       ],
+       "team": {
+        "id": "30",
+        "abbreviation": "MIN",
+        "displayName": "Minnesota Wild"
+       }
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN+",
+        "logo": "https://a.espncdn.com/guid/322a7e47-3cdb-3b5c-ab1b-678e1f2c27e5/logos/default.png",
+        "darkLogo": "https://a.espncdn.com/guid/322a7e47-3cdb-3b5c-ab1b-678e1f2c27e5/logos/default-dark.png"
+       },
+       "lang": "en",
+       "region": "us"
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "MINNHL"
+       },
+       "lang": "en",
+       "region": "us"
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "Prime Video (Local)"
+       },
+       "lang": "en",
+       "region": "us"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892831",
+   "date": "2026-12-02T00:00Z",
+   "name": "Calgary Flames at Detroit Red Wings",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0:00",
+    "period": 3,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "competitors": [
+      {
+       "id": "5",
+       "homeAway": "home",
+       "score": "1",
+       "winner": false,
+       "records": [
+        {
+         "name": "YTD",
+         "abbreviation": "Game",
+         "type": "ytd",
+         "summary": "10-14-3"
+        },
+        {
+         "name": "Home",
+         "abbreviation": "HOME",
+         "type": "home",
+         "summary": "5-9-1"
+        },
+        {
+         "name": "Road",
+         "abbreviation": "AWAY",
+         "type": "road",
+         "summary": "5-5-2"
+        }
+       ],
+       "team": {
+        "id": "5",
+        "abbreviation": "DET",
+        "displayName": "Detroit Red Wings"
+       }
+      },
+      {
+       "id": "3",
+       "homeAway": "away",
+       "score": "3",
+       "winner": true,
+       "records": [
+        {
+         "name": "YTD",
+         "abbreviation": "Game",
+         "type": "ytd",
+         "summary": "12-15-2"
+        },
+        {
+         "name": "Home",
+         "abbreviation": "HOME",
+         "type": "home",
+         "summary": "6-6-1"
+        },
+        {
+         "name": "Road",
+         "abbreviation": "AWAY",
+         "type": "road",
+         "summary": "6-9-1"
+        }
+       ],
+       "team": {
+        "id": "3",
+        "abbreviation": "CGY",
+        "displayName": "Calgary Flames"
+       }
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN+",
+        "logo": "https://a.espncdn.com/guid/322a7e47-3cdb-3b5c-ab1b-678e1f2c27e5/logos/default.png",
+        "darkLogo": "https://a.espncdn.com/guid/322a7e47-3cdb-3b5c-ab1b-678e1f2c27e5/logos/default-dark.png"
+       },
+       "lang": "en",
+       "region": "us"
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "DSN"
+       },
+       "lang": "en",
+       "region": "us"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

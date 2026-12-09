@@ -26,7 +26,6 @@ export const match = {
   chartLabel: (away: string, home: string) => `Chances de victoire au fil du match : ${away} en haut, ${home} en bas`,
   statsTitle: 'Les stats du match',
   leadersTitle: 'Les meilleurs joueurs',
-  scoringTitle: 'Les points marqués',
 
   /** Before the game. */
   favoriteTitle: 'Le favori',

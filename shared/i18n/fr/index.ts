@@ -23,9 +23,10 @@ import { sync } from './sync';
 import { ds } from './ds';
 import { nfl } from './leagues/nfl';
 import { nba } from './leagues/nba';
+import { nhl } from './leagues/nhl';
 
 export const fr = { common, matches, match, team, leaderboard, season, recap, bonus, login, profile, admin, app, api, notifications, trophies, history, sync, ds, league: nfl };
 
 
 /** Texts of each league, in this language (the instance's league replaces `league`). */
-export const frLeagues = { nfl, nba };
+export const frLeagues = { nfl, nba, nhl };

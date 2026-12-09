@@ -20,6 +20,8 @@ const PLAYOFF_WEEKS: Record<number, { short: string; long: string }> = {
 };
 
 export const nfl = {
+  /** Match screen: title of the list of scores (touchdowns, goals…). */
+  scoringTitle: 'Scoring summary',
   /** End-of-season bonus: the league's own words (conferences, title game, first playoff round). */
   bonus: {
     /** "AFC champion"; `conf` is the conference's name. */
@@ -79,7 +81,7 @@ export const nfl = {
 
   /** Status line under the score, stored with the game. */
   detail: {
-    final: (overtime: boolean) => (overtime ? 'Final/OT' : 'Final'),
+    final: (overtime: boolean, _shootout = false): string => (overtime ? 'Final/OT' : 'Final'),
     postponed: 'Postponed',
     halftime: 'Halftime',
     endOfPeriod: (period: number) => `End of ${quarter(period)}`,
@@ -202,6 +204,8 @@ export const nfl = {
 
   /** Divisions: "AFC East" stays "AFC East". */
   directions: { East: 'East', North: 'North', South: 'South', West: 'West' } as Record<string, string>,
+  /** Season record in the standings, as ESPN gives it. */
+  record: (overall: string) => overall,
   /** Current streak: "W3". */
   streak: (kind: 'W' | 'L' | 'T', n: string) => `${kind}${n}`
 } satisfies LeagueMessages;

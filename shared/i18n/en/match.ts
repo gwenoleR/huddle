@@ -27,7 +27,6 @@ export const match = {
   chartLabel: (away: string, home: string) => `Win probability over the game: ${away} on top, ${home} on the bottom`,
   statsTitle: 'Team stats',
   leadersTitle: 'Top performers',
-  scoringTitle: 'Scoring summary',
 
   /** Before the game. */
   favoriteTitle: 'The favorite',

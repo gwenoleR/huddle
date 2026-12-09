@@ -1042,15 +1042,27 @@ html.short-webview .login {
 }
 .lg-rec {
   flex: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+  line-height: 1.15;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 17px;
   font-variant-numeric: tabular-nums;
 }
+/* NHL: points under the record, quieter. */
+.lg-pts {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
 .lg-cols {
   flex: none;
   display: grid;
-  grid-template-columns: 52px 34px 38px;
+  grid-template-columns: minmax(52px, auto) 34px 38px;
   text-align: right;
   align-items: baseline;
   font-size: 13px;

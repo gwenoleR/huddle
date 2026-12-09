@@ -54,6 +54,16 @@ const ESPN: Record<LeagueId, EspnLeague> = {
       throw new Error('NBA weeks are counted by dates: read months (fetchMonth)');
     },
     months: [10, 11, 12, 1, 2, 3, 4, 5, 6]
+  },
+  nhl: {
+    path: 'hockey/nhl',
+    logos: 'nhl',
+    // ESPN names NHL seasons after the year they end (2026-27 = 2027).
+    season: (s) => s + 1,
+    weekQuery: () => {
+      throw new Error('NHL weeks are counted by dates: read months (fetchMonth)');
+    },
+    months: [10, 11, 12, 1, 2, 3, 4, 5, 6]
   }
 };
 

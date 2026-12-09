@@ -70,6 +70,17 @@ describe('league standings, race view', () => {
     expect(el.querySelector('.lg-playin .muted')!.textContent).toBe('Play-in · Atlantique');
   });
 
+  it('NHL points sit on their own line under the record', () => {
+    applyConfig({ ...DEFAULT_CONFIG, league: 'nhl' });
+    data.conferences[0].seeds[0].record = '21-9-3 · 45 pts';
+    render();
+    const rec = el.querySelector('.lg-rec')!;
+    expect(rec.firstChild!.textContent).toBe('21-9-3');
+    expect(rec.querySelector('.lg-pts')!.textContent).toBe('45 pts');
+    expect(el.querySelectorAll('.lg-rec')[1].querySelector('.lg-pts')).toBeNull(); // plain record: one line
+    data.conferences[0].seeds[0].record = '10-10';
+  });
+
   it('NFL: one line, under the 7th', () => {
     render();
     expect(cuts()).toEqual([[7, 'Ligne des playoffs']]);
