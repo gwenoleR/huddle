@@ -20,6 +20,8 @@ export const profile = {
 
   settings: 'Réglages',
   league: 'Ligue',
+  myLeagues: 'Mes ligues',
+  myLeaguesHelp: 'Tu apparais au classement des ligues cochées et tu reçois leurs notifications. Pour passer de l’une à l’autre : le bouton en haut des Matchs.',
   leagueSheetTitle: 'Changer de ligue',
   leagueSheetClose: 'Fermer',
   theme: 'Thème',

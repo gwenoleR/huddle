@@ -113,6 +113,27 @@ describe('league chosen on this phone', () => {
     expect(JSON.parse(localStorage.getItem('prono-config:nba')!).league).toBe('nba');
   });
 
+  it('opened from a notification of another league: that league becomes this phone\'s, the address is cleaned', async () => {
+    history.replaceState(null, '', '/?league=nhl#/match/42');
+    const i18n = await fresh();
+    let asked: Record<string, string> | undefined;
+    await i18n.loadConfig(async () => {
+      asked = i18n.leagueHeaders();
+      return new Response(JSON.stringify({ ...SERVER, league: 'nhl', leagues: ['nfl', 'nhl'] }));
+    });
+    expect(asked).toEqual({ 'x-league': 'nhl' });
+    expect(location.search).toBe('');
+    expect(location.hash).toBe('#/match/42');
+  });
+
+  it('the switch offers my leagues, and the one in use', async () => {
+    const i18n = await fresh();
+    i18n.applyConfig({ ...i18n.DEFAULT_CONFIG, league: 'nba', leagues: ['nfl', 'nba', 'nhl'] });
+    expect(i18n.switchableLeagues()).toEqual(['nfl', 'nba', 'nhl']);
+    i18n.setMyLeagues(['nfl']);
+    expect(i18n.switchableLeagues()).toEqual(['nfl', 'nba']);
+  });
+
   it('a league the group no longer plays: forgotten, back to the first one next time', async () => {
     localStorage.setItem('prono-league', 'nhl');
     const i18n = await fresh();

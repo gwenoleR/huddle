@@ -22,7 +22,7 @@ const POINTS_SQL = `(CASE WHEN g.playoff THEN ${PLAYOFF_POINTS} ELSE ${REGULAR_P
  * A season's standings: points from correct picks (since the first counted week), plus any starting
  * points. For a past season, only those who played in it appear.
  */
-export function standings(week?: number, season = currentSeason()): StandingRow[] {
+export function standings(week?: number, season = currentSeason(), include?: number): StandingRow[] {
   const weekFilter = week ? 'AND g.week = ?' : '';
   const params: number[] = [season, season, startWeek(season), ...(week ? [week] : [])];
   const rows = db
@@ -44,13 +44,15 @@ export function standings(week?: number, season = currentSeason()): StandingRow[
   const bonus = week ? new Map<number, number>() : bonusPointsByPlayer(season);
   const tie = week ? null : tiebreakDistances(season);
   const past = season !== currentSeason();
+  const playing = new Set((db.prepare(`SELECT player_id FROM player_leagues WHERE ${inLeague()}`).all() as { player_id: number }[]).map((r) => r.player_id));
   const withPoints = rows
     .map(({ earned, ...r }) => {
       const b = bonus.get(r.id) ?? 0;
       return { ...r, bonus: b, points: (week ? 0 : r.startPoints) + earned + b, tie: tie ? tie.get(r.id) ?? Infinity : 0 };
     })
-    // Past season: no zero row for those who joined since.
-    .filter((r) => !past || r.played > 0 || r.startPoints > 0 || r.bonus > 0);
+    // Current season: those who play the league. Past season: those who played in it.
+    // `include`: a player's own profile, even in a league they left.
+    .filter((r) => r.id === include || (past ? r.played > 0 || r.startPoints > 0 || r.bonus > 0 : playing.has(r.id)));
   withPoints.sort((a, b) => b.points - a.points || a.tie - b.tie || a.name.localeCompare(b.name, t.common.locale));
   // Tied ranks: 1, 2, 2, 4
   const same = (x: (typeof withPoints)[number], y: (typeof withPoints)[number]) => x.points === y.points && x.tie === y.tie;

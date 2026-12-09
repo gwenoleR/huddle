@@ -33,6 +33,7 @@ export function resetDb() {
     DELETE FROM sessions; DELETE FROM push_subscriptions; DELETE FROM sent_notifications;
     DELETE FROM meta WHERE key NOT LIKE 'vapid_%' AND key NOT LIKE '%:start_week:%';
     UPDATE players SET pin_hash = NULL, failed_attempts = 0, locked_until = 0;
+    DELETE FROM player_leagues; INSERT INTO player_leagues (player_id, league) SELECT id, '${leagueId()}' FROM players;
   `);
   const insert = db.prepare('INSERT INTO teams (league, id, abbr, name, display_name, color, alt_color) VALUES (?, ?, ?, ?, ?, ?, ?)');
   for (const [abbr, t] of Object.entries(TEAMS)) insert.run(leagueId(), t.id, abbr, t.name, `${abbr} ${t.name}`, '003366', 'ffffff');

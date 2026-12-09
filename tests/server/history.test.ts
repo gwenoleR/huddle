@@ -8,7 +8,7 @@ process.env.START_WEEK = '1';
 const { importHistory, parseHistory } = await import('../../server/history');
 const { standings } = await import('../../server/scoring');
 const { DAY, NOW, addGame, db, getMetaValue, pid, resetDb } = await import('./helpers');
-const { setStartPoints } = await import('../../server/db');
+const { joinLeague, setStartPoints } = await import('../../server/db');
 
 beforeEach(() => {
   resetDb();
@@ -82,6 +82,7 @@ describe('import', () => {
 
   it('a player missing from the file keeps their starting points', () => {
     db.prepare("INSERT INTO players (name, created_at) VALUES ('Zoé', 0)").run();
+    joinLeague(pid('Zoé'));
     setStartPoints(pid('Zoé'), 40);
     games();
     importHistory(parseHistory(CSV));

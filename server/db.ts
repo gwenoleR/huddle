@@ -22,6 +22,7 @@ if (n === 0 && seed) {
   const insert = db.prepare('INSERT INTO players (name, is_admin, created_at) VALUES (?, ?, ?)');
   for (const p of seed.players) {
     const { lastInsertRowid } = insert.run(p.name, p.admin ? 1 : 0, Date.now());
+    joinAllLeagues(Number(lastInsertRowid));
     if (p.startPoints) setStartPoints(Number(lastInsertRowid), p.startPoints);
   }
   console.log(`[db] ${seed.players.length} players imported from the seed`);
@@ -68,7 +69,35 @@ export function parseLeagues(raw: unknown): LeagueId[] | undefined {
 }
 
 export function setEnabledLeagues(ids: LeagueId[]) {
+  const before = enabledLeagues();
   setMeta('leagues', JSON.stringify(ids));
+  // A league the group starts playing: everyone is in (anyone can leave it from their profile).
+  const join = db.prepare('INSERT OR IGNORE INTO player_leagues (player_id, league) SELECT id, ? FROM players');
+  for (const id of ids) if (!before.includes(id)) join.run(id);
+}
+
+/** Leagues a player plays, among those of the group, in the group's order. */
+export function playerLeagues(playerId: number): LeagueId[] {
+  const mine = new Set((db.prepare('SELECT league FROM player_leagues WHERE player_id = ?').all(playerId) as { league: string }[]).map((r) => r.league));
+  return enabledLeagues().filter((id) => mine.has(id));
+}
+
+/** Join a league (also when picking one of its games: whoever picks, plays). */
+export function joinLeague(playerId: number, id: LeagueId = leagueId()) {
+  db.prepare('INSERT OR IGNORE INTO player_leagues (player_id, league) VALUES (?, ?)').run(playerId, id);
+}
+
+/** A new player plays every league of the group. */
+export function joinAllLeagues(playerId: number) {
+  for (const id of enabledLeagues()) joinLeague(playerId, id);
+}
+
+/** The leagues a player plays from now on (among the group's; picks in the others are kept). */
+export function setPlayerLeagues(playerId: number, ids: LeagueId[]) {
+  transaction(() => {
+    db.prepare('DELETE FROM player_leagues WHERE player_id = ?').run(playerId);
+    for (const id of ids) joinLeague(playerId, id);
+  });
 }
 
 /** The league a request asks for (X-League header), if the group plays it; otherwise the first one played. */

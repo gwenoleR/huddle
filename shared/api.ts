@@ -44,6 +44,8 @@ export interface Me {
   id: number;
   name: string;
   isAdmin: boolean;
+  /** Leagues this player plays, among the group's (/api/me). */
+  leagues?: LeagueId[];
 }
 
 export interface PlayerLite {

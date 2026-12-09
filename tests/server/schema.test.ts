@@ -10,9 +10,9 @@ const columns = (db: DatabaseSync, table: string) => (db.prepare(`PRAGMA table_i
 describe('database migrations', () => {
   it('fresh database: all tables, at the latest version', () => {
     const db = fresh();
-    expect(migrate(db).map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(migrate(db).map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(tables(db)).toEqual(
-      ['bonus_picks', 'espn_cache', 'games', 'meta', 'picks', 'player_seasons', 'players', 'push_subscriptions', 'sent_notifications', 'sessions', 'teams'].sort()
+      ['bonus_picks', 'espn_cache', 'games', 'meta', 'picks', 'player_leagues', 'player_seasons', 'players', 'push_subscriptions', 'sent_notifications', 'sessions', 'teams'].sort()
     );
     expect(schemaVersion(db)).toBe(MIGRATIONS.at(-1)!.version);
   });
@@ -51,19 +51,19 @@ describe('database migrations', () => {
   it('a new migration added later runs alone', () => {
     const db = fresh();
     migrate(db);
-    const next: Migration = { version: 8, name: 'nickname', sql: 'ALTER TABLE players ADD COLUMN nickname TEXT;' };
-    expect(migrate(db, [...MIGRATIONS, next]).map((m) => m.version)).toEqual([8]);
+    const next: Migration = { version: 9, name: 'nickname', sql: 'ALTER TABLE players ADD COLUMN nickname TEXT;' };
+    expect(migrate(db, [...MIGRATIONS, next]).map((m) => m.version)).toEqual([9]);
     expect(columns(db, 'players')).toContain('nickname');
-    expect(schemaVersion(db)).toBe(8);
+    expect(schemaVersion(db)).toBe(9);
   });
 
   it('a failing migration is rolled back entirely, and the message says which one', () => {
     const db = fresh();
     migrate(db);
-    const broken: Migration = { version: 8, name: 'broken', sql: 'CREATE TABLE temp_x (a INT); ALTER TABLE nope ADD COLUMN b INT;' };
-    expect(() => migrate(db, [...MIGRATIONS, broken])).toThrow('Migration 8 (broken) failed');
+    const broken: Migration = { version: 9, name: 'broken', sql: 'CREATE TABLE temp_x (a INT); ALTER TABLE nope ADD COLUMN b INT;' };
+    expect(() => migrate(db, [...MIGRATIONS, broken])).toThrow('Migration 9 (broken) failed');
     expect(tables(db)).not.toContain('temp_x');
-    expect(schemaVersion(db)).toBe(7);
+    expect(schemaVersion(db)).toBe(8);
   });
 
   it('several leagues (7): rows and league meta keys go to the instance league, picks are kept', () => {
@@ -105,6 +105,20 @@ describe('database migrations', () => {
     expect(() => db.exec("INSERT INTO games (id, league, season, week, kickoff, status, away_id, home_id, updated_at) VALUES ('402', 'nba', 2026, 1, 0, 'scheduled', '1', '2', 0)")).toThrow(
       'FOREIGN KEY'
     );
+  });
+
+  it('leagues each player plays (8): everyone plays the leagues the group plays', () => {
+    const db = fresh();
+    migrate(db, MIGRATIONS.slice(0, 7));
+    db.exec(`INSERT INTO players (id, name, created_at) VALUES (1, 'Gwen', 0), (2, 'Bea', 0);
+      INSERT INTO meta (key, value) VALUES ('leagues', '["nba","nfl","mlb"]')`);
+    migrate(db);
+    expect(db.prepare('SELECT player_id, league FROM player_leagues ORDER BY league, player_id').all()).toEqual([
+      { player_id: 1, league: 'nba' },
+      { player_id: 2, league: 'nba' },
+      { player_id: 1, league: 'nfl' },
+      { player_id: 2, league: 'nfl' }
+    ]);
   });
 
   it('version numbers are sequential, without duplicates', () => {

@@ -12,6 +12,10 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
   button at the top of the Matches and Standings screens (it opens the list of the group's leagues),
   or from their profile; each phone remembers
   its league, with its own games, standings and bonus.
+- My leagues (profile): everyone plays every league of the group to start with, and can leave one; you
+  only show in the standings of the leagues you play and only get their notifications (picking a game
+  of a league brings you back). When the group plays several leagues, notifications name their league
+  and open the app on it.
 
 ### Changed
 - The database now records each game's, team's, bonus pick's and starting points' league, and the

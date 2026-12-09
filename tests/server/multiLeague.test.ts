@@ -14,7 +14,7 @@ const Fastify = (await import('fastify')).default;
 const cookie = (await import('@fastify/cookie')).default;
 const { routes } = await import('../../server/routes');
 const { t } = await import('../../server/config');
-const { enabledLeagues, requestLeague, setEnabledLeagues, startWeek } = await import('../../server/db');
+const { enabledLeagues, playerLeagues, requestLeague, setEnabledLeagues, startWeek } = await import('../../server/db');
 const { inLeague, league, leagueId, leagueKey, withLeague } = await import('../../server/league');
 const { cached, clearEspnCache } = await import('../../server/espnCache');
 const { LOGO_DIR, downloadLeagueLogos, moveLegacyLogos } = await import('../../server/sync');
@@ -76,6 +76,44 @@ describe('leagues played by the group', () => {
     const ok = await put(['nhl', 'nfl', 'nhl']);
     expect(ok.json()).toEqual({ leagues: ['nhl', 'nfl'] });
     expect((await get('/api/admin/leagues')).json()).toEqual({ leagues: ['nhl', 'nfl'] });
+  });
+});
+
+describe('leagues each player plays', () => {
+  const put = (leagues: unknown) => app.inject({ method: 'PUT', url: '/api/me/leagues', headers: { cookie: cookieHeader }, payload: { leagues } });
+  const names = (league?: string) => get('/api/leaderboard', league).then((r) => r.json().rows.map((x: { name: string }) => x.name).sort());
+
+  it('a league the group starts playing: everyone is in; a new player plays every league', async () => {
+    setEnabledLeagues(['nfl', 'nba']);
+    expect(playerLeagues(pid('Bea'))).toEqual(['nfl', 'nba']);
+    await app.inject({ method: 'POST', url: '/api/admin/players', headers: { cookie: cookieHeader }, payload: { name: 'Zoé' } });
+    expect(playerLeagues(pid('Zoé'))).toEqual(['nfl', 'nba']);
+    expect((await get('/api/me')).json().leagues).toEqual(['nfl', 'nba']);
+  });
+
+  it('leaving a league: out of its standings; picking one of its games brings you back', async () => {
+    setEnabledLeagues(['nfl', 'nba']);
+    expect(await names('nba')).toContain('Gwen');
+    expect((await put(['nfl'])).json()).toEqual({ leagues: ['nfl'] });
+    expect(await names('nba')).not.toContain('Gwen');
+    expect(await names('nfl')).toContain('Gwen');
+    // My own profile in that league still works (counted as if I played).
+    expect((await get('/api/profile', 'nba')).statusCode).toBe(200);
+
+    db.prepare("INSERT OR IGNORE INTO teams (league, id, abbr, name, display_name) VALUES ('nba', '2', 'BOS', 'Celtics', 'Boston Celtics'), ('nba', '12', 'LAL', 'Lakers', 'Los Angeles Lakers')").run();
+    db.prepare(
+      `INSERT INTO games (id, league, season, week, kickoff, status, away_id, home_id, updated_at) VALUES ('nba-2', 'nba', 2026, 3, ?, 'scheduled', '2', '12', 0)`
+    ).run(NOW + 86_400_000);
+    const res = await app.inject({ method: 'PUT', url: '/api/picks/nba-2', headers: { cookie: cookieHeader, 'x-league': 'nba' }, payload: { side: 'home' } });
+    expect(res.statusCode).toBe(200);
+    expect(playerLeagues(pid('Gwen'))).toEqual(['nfl', 'nba']);
+  });
+
+  it('my leagues: among the group\'s, at least one', async () => {
+    setEnabledLeagues(['nfl', 'nba']);
+    expect((await put([])).statusCode).toBe(400);
+    expect((await put(['nhl'])).statusCode).toBe(400);
+    expect((await put(['nba'])).json()).toEqual({ leagues: ['nba'] });
   });
 });
 

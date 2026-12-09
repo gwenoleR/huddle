@@ -3,11 +3,14 @@ import { Avatar, Button } from '../ds';
 import { api } from '../lib/api';
 import { ordinal } from '../lib/format';
 import { useProfile } from '../lib/data';
+import { keys } from '../lib/queries';
 import { disablePush, enablePush, isIos, isStandalone, pushState, type PushState } from '../lib/push';
 import type { ThemePref } from '../lib/theme';
 import { APP_VERSION, reloadLatest } from '../lib/version';
-import { config, league, switchLeague, t } from '../lib/i18n';
-import { LEAGUES } from '../../../shared/leagues';
+import { config, myLeagues, setMyLeagues, t } from '../lib/i18n';
+import type { LeagueId } from '../../../shared/leagues';
+import { MyLeagues } from './LeaguePicker';
+import { useQueryClient } from '@tanstack/react-query';
 import { Loading } from './shared';
 
 export function Profile({
@@ -93,18 +96,7 @@ export function Profile({
             {t.profile.settings}
           </h2>
           <div className="card">
-            {config.leagues.length > 1 && (
-              <div className="settings-row">
-                <span className="label">{t.profile.league}</span>
-                <div className="segmented">
-                  {config.leagues.map((id) => (
-                    <Button key={id} variant={league.id === id ? 'primary' : 'secondary'} onClick={() => league.id !== id && switchLeague(id)}>
-                      {LEAGUES[id].name}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            )}
+            {config.leagues.length > 1 && <MyLeaguesRow notify={notify} />}
             <div className="settings-row">
               <span className="label">{t.profile.theme}</span>
               <div className="segmented">
@@ -147,6 +139,35 @@ export function Profile({
         </Button>
         <VersionRow />
       </main>
+    </div>
+  );
+}
+
+/** The leagues I play: standings and notifications follow. */
+function MyLeaguesRow({ notify }: { notify: (m: string) => void }) {
+  const qc = useQueryClient();
+  const [mine, setMine] = useState<LeagueId[]>(myLeagues ?? config.leagues);
+  const [busy, setBusy] = useState(false);
+  async function change(ids: LeagueId[]) {
+    setBusy(true);
+    try {
+      const { leagues } = await api<{ leagues: LeagueId[] }>('/me/leagues', { method: 'PUT', body: { leagues: ids } });
+      setMine(leagues);
+      setMyLeagues(leagues);
+      // I may have just left (or joined) the standings.
+      void qc.invalidateQueries({ queryKey: ['leaderboard'] });
+      void qc.invalidateQueries({ queryKey: keys.profile });
+    } catch (e) {
+      notify((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="settings-row">
+      <span className="label">{t.profile.myLeagues}</span>
+      <MyLeagues value={mine} onChange={change} busy={busy} />
+      <span className="muted small">{t.profile.myLeaguesHelp}</span>
     </div>
   );
 }

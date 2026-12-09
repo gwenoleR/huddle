@@ -10,6 +10,7 @@
  */
 import { LEAGUE_ID, LEAGUE_META_KEYS, LEAGUE_NOTIFICATION_KEYS, league } from './league';
 import type { DatabaseSync } from 'node:sqlite';
+import { LEAGUES } from '../shared/leagues';
 import { INITIAL_START_WEEK, currentSeason } from './config';
 
 export interface Migration {
@@ -260,6 +261,30 @@ export const MIGRATIONS: Migration[] = [
       const sent = db.prepare('UPDATE sent_notifications SET key = ? WHERE key = ?');
       for (const { key } of db.prepare('SELECT key FROM sent_notifications').all() as { key: string }[])
         if (LEAGUE_NOTIFICATION_KEYS.some((k) => key.startsWith(k))) sent.run(`${LEAGUE_ID}:${key}`, key);
+    }
+  },
+  {
+    version: 8,
+    name: 'leagues each player plays',
+    // A player shows in a league's standings and gets its notifications only if they play it.
+    // Everyone plays the leagues the group already plays.
+    sql: `
+  CREATE TABLE player_leagues (
+    player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    league TEXT NOT NULL,
+    PRIMARY KEY (player_id, league)
+  );
+`,
+    after(db) {
+      let leagues: unknown[] = [];
+      try {
+        leagues = JSON.parse((db.prepare("SELECT value FROM meta WHERE key = 'leagues'").get() as { value: string } | undefined)?.value ?? '[]');
+      } catch {
+        /* unreadable: the instance's league */
+      }
+      const ids = leagues.filter((x): x is string => typeof x === 'string' && x in LEAGUES);
+      const join = db.prepare('INSERT OR IGNORE INTO player_leagues (player_id, league) SELECT id, ? FROM players');
+      for (const id of ids.length ? ids : [LEAGUE_ID]) join.run(id);
     }
   }
 ];

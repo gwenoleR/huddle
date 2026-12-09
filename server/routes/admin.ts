@@ -2,7 +2,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { AdminPlayerDto, HistoryImportDto, OkDto, Replies, SelectionDto, SyncStatusDto } from '../../shared/api';
 import type { LeagueId } from '../../shared/leagues';
-import { db, enabledLeagues, parseLeagues, setEnabledLeagues, setStartPoints } from '../db';
+import { db, enabledLeagues, joinAllLeagues, parseLeagues, setEnabledLeagues, setStartPoints } from '../db';
 import { currentSeason, t, weekLabel } from '../config';
 import { inLeague, league } from '../league';
 import { teamDto, teamsById } from './dto';
@@ -91,6 +91,7 @@ export async function adminRoutes(app: FastifyInstance) {
     if (!name || name.length > 30) return reply.code(400).send({ error: t.api.invalidName });
     try {
       const { lastInsertRowid } = db.prepare('INSERT INTO players (name, created_at) VALUES (?, ?)').run(name, Date.now());
+      joinAllLeagues(Number(lastInsertRowid));
       if (startPoints) setStartPoints(Number(lastInsertRowid), startPoints);
     } catch {
       return reply.code(409).send({ error: t.api.nameTaken });

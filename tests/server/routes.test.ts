@@ -104,7 +104,7 @@ describe('login', () => {
   it('without session: 401; without admin rights: 403', async () => {
     expect((await get('/api/me')).statusCode).toBe(401);
     const bea = await login('Bea');
-    expect((await get('/api/me', bea)).json()).toEqual({ id: pid('Bea'), name: 'Bea', isAdmin: false });
+    expect((await get('/api/me', bea)).json()).toEqual({ id: pid('Bea'), name: 'Bea', isAdmin: false, leagues: ['nfl'] });
     expect((await get('/api/admin/players', bea)).statusCode).toBe(403);
     expect((await get('/api/admin/players', await login('Gwen'))).statusCode).toBe(200);
   });

@@ -1,9 +1,10 @@
 /** Login by first name + 4-digit PIN, with lockout after too many attempts. */
 import type { FastifyInstance } from 'fastify';
 import type { HealthDto, Me, OkDto, PlayerLite, Replies } from '../../shared/api';
+import type { LeagueId } from '../../shared/leagues';
 import { LOCK_MINUTES, MAX_ATTEMPTS, clientIp, createSession, destroySession, hashPin, ipBlocked, isValidPin, recordIpFailure, verifyPin } from '../auth';
 import { APP_VERSION, t } from '../config';
-import { db, parseLeagues, setEnabledLeagues } from '../db';
+import { db, enabledLeagues, joinAllLeagues, parseLeagues, playerLeagues, setEnabledLeagues, setPlayerLeagues } from '../db';
 import { requireAuth } from './guards';
 
 interface PlayerRow {
@@ -41,6 +42,7 @@ export async function authRoutes(app: FastifyInstance) {
       .prepare('INSERT INTO players (name, is_admin, pin_hash, created_at) VALUES (?, 1, ?, ?)')
       .run(name, hashPin(pin), Date.now());
     if (leagues) setEnabledLeagues(leagues);
+    joinAllLeagues(Number(lastInsertRowid));
     createSession(reply, Number(lastInsertRowid));
     return { ok: true, created: true };
   });
@@ -91,5 +93,13 @@ export async function authRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.get<{ Reply: Replies<Me> }>('/api/me', { preHandler: requireAuth }, async (req) => req.me);
+  app.get<{ Reply: Replies<Me> }>('/api/me', { preHandler: requireAuth }, async (req) => ({ ...req.me, leagues: playerLeagues(req.me.id) }));
+
+  // The leagues I play: I only show in their standings and only get their notifications.
+  app.put<{ Body: { leagues?: unknown }; Reply: Replies<{ leagues: LeagueId[] }> }>('/api/me/leagues', { preHandler: requireAuth }, async (req, reply) => {
+    const ids = parseLeagues(req.body?.leagues);
+    if (!ids || !ids.every((id) => enabledLeagues().includes(id))) return reply.code(400).send({ error: t.api.invalidLeagues });
+    setPlayerLeagues(req.me.id, ids);
+    return { leagues: playerLeagues(req.me.id) };
+  });
 }

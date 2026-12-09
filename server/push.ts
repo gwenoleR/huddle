@@ -1,7 +1,7 @@
 import webpush from 'web-push';
-import { inLeague, league, leagueKey } from './league';
+import { inLeague, league, leagueId, leagueKey } from './league';
 import { PUBLIC_URL, currentSeason, t, weekLabel } from './config';
-import { db, getMeta, setMeta, startWeek } from './db';
+import { db, enabledLeagues, getMeta, setMeta, startWeek } from './db';
 import { standings } from './scoring';
 import { bonusLockAt, bonusPhase, bonusPicks, bonusSettings } from './bonus';
 
@@ -72,11 +72,27 @@ const markSent = (key: string) =>
 // Time in the server's time zone (TZ, Europe/Paris in the Docker image): the group's.
 const hourFmt = new Intl.DateTimeFormat(t.common.locale, { hour: t.common.hour, minute: '2-digit' });
 
+/** Players with notifications on who play the league in use. */
 function subscribedPlayers(): { id: number; name: string }[] {
   return db
-    .prepare('SELECT DISTINCT p.id, p.name FROM players p JOIN push_subscriptions s ON s.player_id = p.id')
+    .prepare(
+      `SELECT DISTINCT p.id, p.name FROM players p JOIN push_subscriptions s ON s.player_id = p.id
+       JOIN player_leagues l ON l.player_id = p.id AND ${inLeague('l.league')}`
+    )
     .all() as { id: number; name: string }[];
 }
+
+/**
+ * A notification of the league in use. When the group plays several leagues, its title names the
+ * league and opening it switches the app to that league (?league=nba, read at startup).
+ */
+export function leagueNotification(payload: PushPayload, several = enabledLeagues().length > 1): PushPayload {
+  if (!several) return payload;
+  const hash = (payload.url ?? '/').replace(/^\//, ''); // « #/matches »
+  return { ...payload, title: `${league.name} · ${payload.title}`, url: `/?league=${leagueId()}${hash}` };
+}
+
+const notify = (playerId: number, payload: PushPayload) => sendToPlayer(playerId, leagueNotification(payload));
 
 /** Hour (instance time zone, TZ) of the evening reminder in leagues played at night (NBA, NHL). */
 export const EVENING_REMINDER_HOUR = 18;
@@ -110,7 +126,7 @@ async function reminders(now: number) {
     if (!missing.length) continue;
     const first = missing[0];
     const matchups = missing.map((g) => `${g.away} @ ${g.home}`);
-    await sendToPlayer(p.id, {
+    await notify(p.id, {
       title: t.notifications.reminderTitle(missing.length),
       body: t.notifications.reminderBody(hourFmt.format(first.kickoff), matchups),
       url: '/#/matches',
@@ -142,7 +158,7 @@ async function weekResults(now: number) {
       const me = season.find((r) => r.id === p.id);
       const mine = weekRows.find((r) => r.id === p.id);
       if (!me || !mine) continue;
-      await sendToPlayer(p.id, {
+      await notify(p.id, {
         title: t.notifications.weekDoneTitle(weekLabel(w.week, true)),
         body: t.notifications.weekDoneBody(mine.good, w.total, me.rank, me.points),
         url: '/#/standings',
@@ -191,14 +207,15 @@ async function flips() {
       const pickers = db
         .prepare(
           `SELECT p.player_id AS id, p.side FROM picks p
-           WHERE p.game_id = ? AND EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.player_id = p.player_id)`
+           WHERE p.game_id = ? AND EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.player_id = p.player_id)
+             AND EXISTS (SELECT 1 FROM player_leagues l WHERE l.player_id = p.player_id AND ${inLeague('l.league')})`
         )
         .all(g.id) as { id: number; side: string }[];
       for (const p of pickers) {
         const mine = p.side === 'away' ? g.awayName : g.homeName;
         const good = p.side === lead;
         const done = g.status === 'final';
-        await sendToPlayer(p.id, {
+        await notify(p.id, {
           title: t.notifications.flipTitle(good, done),
           body: t.notifications.flipBody({ done, good, leader: leadName, picked: mine, score, detail: g.detail }),
           url: `/#/match/${g.id}`,
@@ -222,7 +239,7 @@ async function bonusNotifications(now: number) {
   if (!alreadySent(openKey)) {
     markSent(openKey);
     for (const p of subscribedPlayers())
-      await sendToPlayer(p.id, {
+      await notify(p.id, {
         title: t.notifications.bonusOpenTitle,
         body: t.league.bonus.openBody(max),
         url: '/#/bonus',
@@ -235,7 +252,7 @@ async function bonusNotifications(now: number) {
     const key = leagueKey(`bonus-remind:${currentSeason()}:${p.id}`);
     if (done.has(p.id) || alreadySent(key)) continue;
     markSent(key);
-    await sendToPlayer(p.id, {
+    await notify(p.id, {
       title: t.notifications.bonusReminderTitle,
       body: t.notifications.bonusReminderBody(max),
       url: '/#/bonus',

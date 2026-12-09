@@ -21,6 +21,8 @@ export const profile = {
 
   settings: 'Settings',
   league: 'League',
+  myLeagues: 'My leagues',
+  myLeaguesHelp: 'You show in the standings of the ticked leagues and get their notifications. To switch between them: the button at the top of Matches.',
   leagueSheetTitle: 'Switch league',
   leagueSheetClose: 'Close',
   theme: 'Theme',

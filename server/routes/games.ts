@@ -2,7 +2,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { GameDetailDto, LiveDto, OkDto, PreviewDto, Replies, WeekDto, WeeksDto } from '../../shared/api';
 import { currentSeason, t, weekLabel } from '../config';
-import { db, startWeek } from '../db';
+import { db, joinLeague, startWeek } from '../db';
 import { fetchLive, fetchPreview } from '../espn';
 import { FOREVER, cached } from '../espnCache';
 import { pointsFor } from '../scoring';
@@ -63,6 +63,7 @@ export async function gamesRoutes(app: FastifyInstance) {
         `INSERT INTO picks (player_id, game_id, side, updated_at) VALUES (?, ?, ?, ?)
          ON CONFLICT(player_id, game_id) DO UPDATE SET side = excluded.side, updated_at = excluded.updated_at`
       ).run(req.me.id, g.id, side, Date.now());
+      joinLeague(req.me.id);
       return { ok: true };
     }
   );

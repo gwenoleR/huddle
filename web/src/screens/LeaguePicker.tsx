@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LEAGUES, type LeagueId } from '../../../shared/leagues';
 import { Button } from '../ds';
-import { config, league, switchLeague, t } from '../lib/i18n';
+import { config, league, switchLeague, switchableLeagues, t } from '../lib/i18n';
 
 const ALL = Object.keys(LEAGUES) as LeagueId[];
 
@@ -53,6 +53,30 @@ export function LeaguePicker({ value, onChange }: { value: LeagueId[]; onChange:
   );
 }
 
+/** Leagues I play, in my profile: one chip per league of the group, at least one ticked. */
+export function MyLeagues({ value, onChange, busy }: { value: LeagueId[]; onChange: (ids: LeagueId[]) => void; busy?: boolean }) {
+  return (
+    <div className="league-chips" role="group" aria-label={t.profile.myLeagues}>
+      {config.leagues.map((id) => {
+        const on = value.includes(id);
+        return (
+          <button
+            key={id}
+            type="button"
+            className="league-chip"
+            aria-pressed={on}
+            disabled={busy || (on && value.length === 1)}
+            onClick={() => onChange(config.leagues.filter((x) => (x === id ? !on : value.includes(x))))}
+          >
+            <LeagueLogo id={id} size={20} />
+            {LEAGUES[id].name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Stay on the standings when switching from there; the games otherwise. */
 const sameScreen = () => (location.hash.startsWith('#/standings') ? '#/standings' : '#/matches');
 
@@ -70,7 +94,8 @@ export function LeagueSwitch() {
     if (!open && d.open) d.close();
   }, [open]);
 
-  if (config.leagues.length < 2) return null;
+  const leagues = switchableLeagues();
+  if (leagues.length < 2) return null;
   return (
     <>
       <button type="button" className="league-switch" aria-haspopup="dialog" onClick={() => setOpen(true)}>
@@ -87,7 +112,7 @@ export function LeagueSwitch() {
               {t.profile.leagueSheetTitle}
             </h2>
             <div className="league-picker" style={{ alignSelf: 'stretch' }}>
-              {config.leagues.map((id) => (
+              {leagues.map((id) => (
                 <LeagueOption key={id} id={id} on={league.id === id} onClick={() => (league.id === id ? setOpen(false) : switchLeague(id, sameScreen()))} />
               ))}
             </div>

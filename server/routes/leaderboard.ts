@@ -43,7 +43,7 @@ export async function leaderboardRoutes(app: FastifyInstance) {
   });
 
   app.get<{ Reply: Replies<ProfileDto> }>('/api/profile', { preHandler: requireAuth }, async (req) => {
-    const rows = standings();
+    const rows = standings(undefined, undefined, req.me.id);
     const me = rows.find((r) => r.id === req.me.id)!;
     return {
       ...req.me,

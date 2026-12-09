@@ -5,7 +5,7 @@ import { go, useRoute } from './lib/router';
 import { claimCache, forgetEverything, queryClient } from './lib/queries';
 import { PULL_THRESHOLD, usePullToRefresh } from './lib/pullToRefresh';
 import { useTheme } from './lib/theme';
-import { t } from './lib/i18n';
+import { setMyLeagues, t } from './lib/i18n';
 import { Leaderboard } from './screens/Leaderboard';
 import { TeamSheet } from './screens/TeamSheet';
 import { Admin } from './screens/Admin';
@@ -38,6 +38,7 @@ export function App() {
     api<Me>('/me')
       .then((m) => {
         claimCache(m.id);
+        setMyLeagues(m.leagues);
         setMe(m);
       })
       .catch(() => setMe(null));
@@ -75,6 +76,7 @@ export function App() {
         <Login
           onLogged={(m) => {
             claimCache(m.id);
+            setMyLeagues(m.leagues);
             setMe(m);
           }}
         />

@@ -2,8 +2,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_CONFIG, applyConfig } from '../../web/src/lib/i18n';
-import { LeagueSwitch } from '../../web/src/screens/LeaguePicker';
+import { DEFAULT_CONFIG, applyConfig, setMyLeagues } from '../../web/src/lib/i18n';
+import { LeagueSwitch, MyLeagues } from '../../web/src/screens/LeaguePicker';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -18,6 +18,26 @@ afterEach(() => {
   act(() => root.unmount());
   el.remove();
   applyConfig(DEFAULT_CONFIG);
+  setMyLeagues(null);
+});
+
+describe('my leagues (profile)', () => {
+  it('one chip per league of the group; the last one ticked can\'t be unticked', () => {
+    applyConfig({ ...DEFAULT_CONFIG, league: 'nfl', leagues: ['nfl', 'nba', 'nhl'] });
+    let value = ['nfl', 'nhl'] as ('nfl' | 'nba' | 'nhl')[];
+    const onChange = (ids: typeof value) => (value = ids);
+    act(() => root.render(<MyLeagues value={value} onChange={onChange} />));
+    const chips = [...el.querySelectorAll<HTMLButtonElement>('.league-chip')];
+    expect(chips.map((c) => [c.textContent, c.getAttribute('aria-pressed')])).toEqual([
+      ['NFL', 'true'],
+      ['NBA', 'false'],
+      ['NHL', 'true']
+    ]);
+    act(() => chips[1].click());
+    expect(value).toEqual(['nfl', 'nba', 'nhl']);
+    act(() => root.render(<MyLeagues value={['nba']} onChange={onChange} />));
+    expect([...el.querySelectorAll<HTMLButtonElement>('.league-chip')].map((c) => c.disabled)).toEqual([false, true, false]);
+  });
 });
 
 describe('league switch in the headers', () => {

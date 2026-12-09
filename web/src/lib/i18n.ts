@@ -45,6 +45,32 @@ export function leagueHeaders(): Record<string, string> {
   return id ? { 'x-league': id } : {};
 }
 
+/**
+ * Opened from a notification of another league (« /?league=nba#/matches »): that league becomes this
+ * phone's, and the address loses its parameter.
+ */
+export function adoptLeagueFromUrl() {
+  if (typeof location === 'undefined') return;
+  const params = new URLSearchParams(location.search);
+  const id = params.get('league');
+  if (!params.has('league')) return;
+  try {
+    if (isLeagueId(id)) localStorage.setItem(LEAGUE_KEY, id);
+  } catch {
+    /* no storage: the server's first league */
+  }
+  history.replaceState(null, '', `${location.pathname}${location.hash}`);
+}
+
+/** Leagues the logged-in player plays (null until known: all the group's). */
+export let myLeagues: LeagueId[] | null = null;
+export function setMyLeagues(ids: LeagueId[] | null | undefined) {
+  myLeagues = ids ?? null;
+}
+
+/** Leagues offered by the league switch: mine, and the one in use even if I left it. */
+export const switchableLeagues = () => config.leagues.filter((id) => id === league.id || !myLeagues || myLeagues.includes(id));
+
 /** Settings stored per league (each has its own calendar, headline games…). */
 const configKey = () => {
   const id = chosenLeague();
@@ -104,6 +130,7 @@ function readCached(): ConfigDto | null {
 
 /** At startup: settings kept on the phone, otherwise the server's, otherwise the defaults. */
 export async function loadConfig(fetchConfig = () => fetch('/api/config', { cache: 'no-store', headers: leagueHeaders() })): Promise<void> {
+  adoptLeagueFromUrl();
   const key = configKey();
   const fresh = fetchConfig()
     .then((r) => (r.ok ? (r.json() as Promise<ConfigDto>) : null))

@@ -37,6 +37,24 @@ describe('sending', () => {
   });
 });
 
+describe('several leagues', () => {
+  it('only those who play the league get its notifications; titles and links name the league', async () => {
+    setMeta('leagues', JSON.stringify(['nfl', 'nba']));
+    db.prepare("DELETE FROM player_leagues WHERE player_id = ? AND league = 'nfl'").run(pid('Bea'));
+    addGame({ week: 10, kickoff: NOW + HOUR, away: 'BUF', home: 'KC' });
+    await notificationsTick(NOW);
+    const out = sent();
+    expect(out.map((n) => n.to).sort()).toEqual(['Audrey', 'Gwen']);
+    expect(out[0]).toMatchObject({ title: 'NFL · Il te manque un prono', url: '/?league=nfl#/matches' });
+  });
+
+  it('a group playing one league: unchanged titles and links', async () => {
+    const { leagueNotification } = await import('../../server/push');
+    expect(leagueNotification({ title: 'T', body: 'B', url: '/#/match/1' })).toEqual({ title: 'T', body: 'B', url: '/#/match/1' });
+    expect(leagueNotification({ title: 'T', body: 'B', url: '/#/match/1' }, true)).toEqual({ title: 'NFL · T', body: 'B', url: '/?league=nfl#/match/1' });
+  });
+});
+
 describe('reminder before kickoff', () => {
   it('notifies those without a pick ~1 h before, only once', async () => {
     const g = addGame({ week: 10, kickoff: NOW + HOUR, away: 'BUF', home: 'KC' });
