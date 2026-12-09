@@ -6,26 +6,30 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
+Huddle now runs NBA and NHL groups too: set `LEAGUE=nba` or `LEAGUE=nhl` on a new instance. Nothing
+to do for existing ones: the NFL stays the default and updates without any change.
+
 ### Added
 - NBA: set `LEAGUE=nba` for an NBA instance (one league per instance, NFL by default). Games are
-  counted in Monday–Sunday weeks and every game of the week can be picked, shown as one-line match
-  cards (about ten per screen). Match screen with win probability, basketball stats and leaders;
-  standings by conference and division. One reminder at 18:00 for the night's games.
+  counted in Monday–Sunday weeks (US dates) and every game of the week can be picked, shown as
+  one-line match cards (about ten per screen). Match screen with win probability, basketball stats
+  and leaders; standings by conference and division, with the play-in (7th to 10th) marked; play-in
+  games are picked like playoff games. One reminder at 18:00 for the night's games. The season
+  recap says the season is over once the Finals are won.
+- NBA end-of-season bonus: East champion, West champion and NBA champion, picked among the top 10
+  of each conference (play-in included) before the first play-in game; the number of games in the
+  Finals breaks ties. Revealed at the play-in or at Game 1 of the Finals.
 - NHL: set `LEAGUE=nhl` for an NHL instance, played like the NBA (every game of the week, one-line
   match cards, 18:00 reminder). Match screen with the goals (scorer and assists, power play…; the
   shootout attempts left out), hockey stats and leaders; « Terminé · t.a.b. » after a shootout;
   standings with points (« 23-4-3 · 49 pts »). End-of-season bonus: East and West champions and
   the Stanley Cup winner, with the number of games in the Final as the tiebreaker.
-- NBA end-of-season bonus: East champion, West champion and NBA champion, picked among the top 10
-  of each conference (play-in included) before the first play-in game; the number of games in the
-  Finals breaks ties. Revealed at the play-in or at Game 1 of the Finals.
-- `GAMES_PER_WEEK` (NBA): offer only that many headline games a week instead of all of them, chosen
-  automatically a week ahead (good teams, close matchups, national TV, spread over the nights).
-- NBA play-in: games of the play-in are picked like playoff games; the standings mark the 7th to
-  10th of each conference (« Play-in ») with a second line under the 10th.
-- NBA end of season: once the Finals are won, the season recap says the season is over.
-- With `GAMES_PER_WEEK`, the admin page lists each week's games: add a headline game or take one
-  out until it starts (one already picked by someone stays).
+- `GAMES_PER_WEEK` (NBA, NHL): offer only that many headline games a week instead of all of them,
+  chosen automatically a week ahead (good teams, close matchups, national TV, spread over the
+  nights). The admin page then lists each week's games: add a headline game or take one out until
+  it starts (one already picked by someone stays).
 
 ### Changed
 - The installed app's description names the instance's league (« Les pronos NBA de la bande »).
@@ -98,7 +102,8 @@ has been using all season, packaged so that any group can host its own. MIT lice
 - Docker image for amd64 and arm64 on `ghcr.io/gwenoler/huddle`.
 - Upgrade safety: every release's sample database must migrate cleanly with later versions.
 
-[Unreleased]: https://github.com/gwenoleR/huddle/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/gwenoleR/huddle/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/gwenoleR/huddle/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/gwenoleR/huddle/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/gwenoleR/huddle/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/gwenoleR/huddle/releases/tag/v1.0.0

@@ -1,0 +1,62 @@
+{
+  "version": "1.3.0",
+  "schemaVersion": 6,
+  "players": 5,
+  "picks": 70,
+  "standings": {
+    "2025": [
+      {
+        "name": "Gwen",
+        "points": 7,
+        "rank": 1
+      },
+      {
+        "name": "Audrey",
+        "points": 2,
+        "rank": 2
+      },
+      {
+        "name": "Bea",
+        "points": 2,
+        "rank": 2
+      },
+      {
+        "name": "Bud",
+        "points": 2,
+        "rank": 2
+      },
+      {
+        "name": "Max",
+        "points": 2,
+        "rank": 2
+      }
+    ],
+    "2026": [
+      {
+        "name": "Audrey",
+        "points": 75,
+        "rank": 1
+      },
+      {
+        "name": "Gwen",
+        "points": 73,
+        "rank": 2
+      },
+      {
+        "name": "Bud",
+        "points": 72,
+        "rank": 3
+      },
+      {
+        "name": "Bea",
+        "points": 71,
+        "rank": 4
+      },
+      {
+        "name": "Max",
+        "points": 64,
+        "rank": 5
+      }
+    ]
+  }
+}
