@@ -412,6 +412,14 @@ function streakText(v: unknown): string | null {
   return m ? t.espn.streak(m[1] as 'W' | 'L' | 'T', m[2]) : null;
 }
 
+/** A standings entry's numeric stat (value, or its display text), null when missing. */
+function statValue(e: any, name: string): number | null {
+  const st = e.stats?.find((s: any) => s.name === name || s.type === name);
+  const v = Number(st?.value ?? st?.displayValue);
+  return st && Number.isFinite(v) ? v : null;
+}
+const seedOf = (e: any) => statValue(e, 'playoffSeed') || null;
+
 export async function fetchStandings(season: number): Promise<NflStandings> {
   const d = await getJson(`${BASE.replace('/apis/site/v2/', '/apis/v2/')}/standings?season=${season}&level=3`);
   const conferences = (d.children ?? []).map((conf: any) => ({
@@ -420,20 +428,25 @@ export async function fetchStandings(season: number): Promise<NflStandings> {
       const [c, dir] = String(div.name ?? '').split(' ');
       return {
         name: `${c} ${t.espn.directions[dir] ?? dir ?? ''}`.trim(),
-        teams: (div.standings?.entries ?? []).map((e: any, i: number) => {
-          const stat = (name: string) => e.stats?.find((s: any) => s.name === name || s.type === name)?.displayValue ?? null;
-          const clincher = String(stat('clincher') ?? '').trim().toLowerCase();
-          return {
-            teamId: String(e.team?.id),
-            record: stat('overall') ?? `${stat('wins') ?? 0}-${stat('losses') ?? 0}`,
-            streak: streakText(stat('streak')),
-            seed: stat('playoffSeed') ? Number(stat('playoffSeed')) : null,
-            diff: stat('differential') ?? stat('pointDifferential'),
-            divRecord: stat('vs. Div.') ?? stat('divisionRecord'),
-            divRank: i + 1,
-            clinch: clincher === 'e' ? 'out' : clincher ? 'in' : null
-          } satisfies StandingTeam;
-        })
+        // ESPN doesn't list a division's teams in standings order: sort them by conference
+        // seed (ESPN applies the tiebreakers, division ones first), then by win percentage.
+        teams: (div.standings?.entries ?? [])
+          .map((e: any, i: number) => ({ e, i, seed: seedOf(e), pct: statValue(e, 'winPercent') ?? -1 }))
+          .sort((a: any, b: any) => (a.seed ?? 99) - (b.seed ?? 99) || b.pct - a.pct || a.i - b.i)
+          .map(({ e }: { e: any }, i: number) => {
+            const stat = (name: string) => e.stats?.find((s: any) => s.name === name || s.type === name)?.displayValue ?? null;
+            const clincher = String(stat('clincher') ?? '').trim().toLowerCase();
+            return {
+              teamId: String(e.team?.id),
+              record: stat('overall') ?? `${stat('wins') ?? 0}-${stat('losses') ?? 0}`,
+              streak: streakText(stat('streak')),
+              seed: seedOf(e),
+              diff: stat('differential') ?? stat('pointDifferential'),
+              divRecord: stat('vs. Div.') ?? stat('divisionRecord'),
+              divRank: i + 1,
+              clinch: clincher === 'e' ? 'out' : clincher ? 'in' : null
+            } satisfies StandingTeam;
+          })
       };
     })
   }));

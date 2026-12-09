@@ -266,6 +266,26 @@ describe('NFL standings', () => {
     expect(s.conferences[0].divisions[0].teams[2].streak).toBe('3 D');
   });
 
+  it('a division is in standings order even when ESPN lists it in another order', async () => {
+    const d = clone(fixture('standings'));
+    const entries = d.children[0].children[0].standings.entries;
+    entries.reverse(); // MIA (seed 14) first, like ESPN does at times
+    serve(d);
+    const teams = (await fetchStandings(2026)).conferences[0].divisions[0].teams;
+    expect(teams.map((x) => [x.record, x.divRank])).toEqual([['6-1', 1], ['5-3', 2], ['2-6', 3], ['1-6', 4]]);
+  });
+
+  it('without seeds, the win percentage decides', async () => {
+    const d = clone(fixture('standings'));
+    const entries = d.children[0].children[0].standings.entries;
+    for (const e of entries) e.stats = e.stats.filter((st: any) => st.name !== 'playoffSeed');
+    entries.reverse();
+    serve(d);
+    const teams = (await fetchStandings(2026)).conferences[0].divisions[0].teams;
+    expect(teams.map((x) => x.record)).toEqual(['6-1', '5-3', '2-6', '1-6']);
+    expect(teams[0].seed).toBeNull();
+  });
+
   it('clinched and eliminated at the end of the season', async () => {
     const d = clone(fixture('standings'));
     const entries = d.children[0].children[0].standings.entries;

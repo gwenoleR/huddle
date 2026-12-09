@@ -14,6 +14,10 @@ from whoever hosts the app (it is always spelled out here), minor and patch vers
   minute), and the score and clock on its card come from the live data (refreshed every 25 s on the
   server) instead of waiting for the next score sync (every 2 min).
 
+### Fixed
+- NFL standings by division: teams are ranked by their standings (conference seed, then win
+  percentage), no longer in the order ESPN happens to list them.
+
 ## [1.1.0] - 2026-11-06
 
 Huddle in English, and install names that match the app's name. The renames below only concern
